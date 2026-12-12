@@ -7,7 +7,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   const b=await type.launch({headless:true});
   try{
     const page=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
+    page.on('pageerror',e=>errors.push(e.stack||e.message));
     await page.route('https://api.chess.com/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(r.request().url().endsWith('archives')?{archives:[prefix+'2026/11']}:{games:[fixture]})}));
     await page.goto('http://127.0.0.1:8765/');
     const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').click();

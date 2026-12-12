@@ -54,7 +54,7 @@ function controls(){
   $('rvDrillReset').disabled=!drill;
 }
 function errorAt(i){
-  if(!record||i<1)return null;
+  if(!record||i<1||i>record.moves.length)return null;
   const m=record.moves[i-1],r=classify(results[i-1]?.info,results[i]?.info,m.color);
   return r?.level?{...r,move:m,ply:i,best:results[i-1]?.best||null}:null;
 }
