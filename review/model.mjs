@@ -12,9 +12,18 @@ export function parsePgn(pgn,meta={}){
   if(headers.Variant&&!/^(standard|chess|normal)$/i.test(headers.Variant))throw Error('Поддерживаются только стандартные шахматы.');
   if(!moves.length||moves.length>MAX_PLIES)throw Error('Партия должна содержать от 1 до '+MAX_PLIES+' полуходов.');
   const result=headers.Result;
+  // chess.js may normalize a contradictory Result tag. Validate the original text as well.
+  const headerBlock=clean.match(/^(?:\s*\[[^\r\n]*\]\s*)+/)?.[0]||'';
+  const declared=[...headerBlock.matchAll(/\[\s*Result\s+"([^"]*)"\s*\]/gi)].map(m=>m[1]);
+  if(declared.some(x=>x!==result))throw Error('Тег Result противоречит завершению PGN.');
   const tail=clean.replace(/\{[^}]*\}/g,'').replace(/;[^\n\r]*/g,'').trim();
   if(!resultSet.has(result)||!/(?:^|\s)(1-0|0-1|1\/2-1\/2)$/.test(tail)||tail.match(/(1-0|0-1|1\/2-1\/2)$/)?.[1]!==result)throw Error('Импортируются только завершённые партии с согласованным результатом PGN.');
-  const initialFen=moves[0].before;legalFen(Chess,initialFen);
+  const initialFen=moves[0].before,replay=legalFen(Chess,initialFen);
+  for(const m of moves){
+    // Permissive PGN readers can accept null moves or continue after a terminal position.
+    if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(moveUci(m))||m.from===m.to||replay.isCheckmate()||replay.isStalemate()||replay.isInsufficientMaterial())throw Error('В PGN есть ход вне правил завершённой партии.');
+    try{const actual=play(replay,moveUci(m));if(actual.after!==m.after)throw Error('FEN mismatch')}catch{throw Error('В PGN обнаружен нелегальный ход.')}
+  }
   const end=game.isCheckmate()?(game.turn()==='w'?'0-1':'1-0'):game.isStalemate()||game.isInsufficientMaterial()?'1/2-1/2':null;
   if(end&&end!==result)throw Error('Результат PGN противоречит конечной позиции.');
   const rating=x=>x!==null&&x!==undefined&&/^\d+$/.test(String(x))?Number(x):null;

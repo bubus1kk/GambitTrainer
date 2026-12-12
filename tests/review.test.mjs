@@ -11,7 +11,7 @@ test('PGN replay, metadata and post-game archive rating override',()=>{
   assert.equal(playerColor(r,'other'),null);assert.equal(gameAt(r,4).isCheckmate(),true);assert.equal(gameAt(r,3).fen(),r.fens[3]);assert.equal(terminalScore(gameAt(r,4)).value,-1);assert.equal(material(gameAt(r,4)).balance,0);
 });
 test('incomplete or contradictory PGN and multiple games rejected',()=>{
-  for(const s of ['', '1. e4 e5 *', '[Result "1-0"]\n\n1. f3 e5 2. g4 Qh4# 1-0', pgn+'\n\n'+pgn,'1. e4 e9 1-0'])assert.throws(()=>parsePgn(s));
+  for(const s of ['', '1. e4 e5 *', '[Result "1-0"]\n\n1. f3 e5 2. g4 Qh4# 1-0', pgn+'\n\n'+pgn,'1. e4 e9 1-0','[Result "1-0"]\n\n1. e4 e5 0-1','[Result "1-0"]\n\n1. e4 -- 1-0'])assert.throws(()=>parsePgn(s));
 });
 test('non-standard start and promotion material',()=>{
   const r=parsePgn('[SetUp "1"]\n[FEN "7k/P7/8/8/8/8/8/7K w - - 0 1"]\n[Result "1-0"]\n\n1. a8=Q+ 1-0');
