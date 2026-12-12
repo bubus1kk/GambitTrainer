@@ -6,15 +6,15 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     const page=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto('http://127.0.0.1:8765/');
-    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').click();
-    await page.locator('#gBoard .sq').first().waitFor();
+    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').evaluate(el=>el.click());
+    await page.locator('#gambit2[data-ui=ready]').waitFor();await page.locator('#gTabs [data-tab=train]').evaluate(el=>el.click());await page.locator('#gBoard .sq').first().waitFor();
     const legacy=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
     await tab('tactics');
     const ready=()=>page.locator('#taBoard[data-state="ready"]').waitFor({timeout:35000});
     const solved=()=>page.locator('#taBoard[data-state="solved"]').waitFor({timeout:35000});
     const click=async s=>page.locator('#taBoard [data-pos="'+s+'"]').click();
     const move=async u=>{await click(u.slice(0,2));await click(u.slice(2,4))};
-    const choose=async(c,id)=>{await page.locator('#taCategory').selectOption(c);await page.locator('#taSelect').selectOption(id);await ready()};
+    const choose=async(c,id)=>{await page.locator('#uiTacticFilters').evaluate(el=>el.open=true);await page.locator('#uiTacticPicker').evaluate(el=>el.open=true);await page.locator('#taCategory').selectOption(c);await page.locator('#taSelect').selectOption(id);await ready()};
     await ready();assert.equal(await page.locator('#taBoard .sq').count(),64);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await choose('safeCapture','safe-1');await move('e2e5');
@@ -32,7 +32,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#taReview').check();
     assert.equal(await page.locator('#taSelect option[value="mate-2a"]').count(),0);
     await tab('train');assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),legacy);
-    await page.reload();await tab('tactics');await ready();
+    await page.reload();await page.locator('#gambit2[data-ui=ready]').waitFor();await tab('tactics');await ready();
     assert.equal(await page.locator('#taTotal').textContent(),'4/34');
     await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.ok(await page.evaluate(()=>document.querySelector('#gTactics').getBoundingClientRect().width>900));

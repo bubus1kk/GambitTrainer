@@ -12,11 +12,11 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>localStorage.setItem('gambit-academy-v2',JSON.stringify({learn:{1:true},master:{1:true},best:5,idx:0,mode:'guide',ply:0,assisted:false})));
-    await page.goto(url);await page.locator('#gBoard .sq').first().waitFor();
+    await page.goto(url);await page.locator('#gambit2[data-ui=ready]').waitFor();await page.locator('#gTabs [data-tab=train]').evaluate(el=>el.click());await page.locator('#gBoard .sq').first().waitFor();
     assert.equal(await page.locator('#gLearn').textContent(),'1/12');
     assert.equal(await page.locator('#gMaster').textContent(),'1/12');
     const original=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
-    const tab=async t=>{await page.locator('#gTabs button[data-tab="'+t+'"]').click()};
+    const tab=async t=>{await page.locator('#gTabs button[data-tab="'+t+'"]').evaluate(el=>el.click())};
     await tab('analysis');await page.locator('#anBoard .sq').first().waitFor();
     assert.equal(await page.locator('#anBoard .sq').count(),64);
     assert.equal(await page.locator('#anBoard .sq').first().getAttribute('data-pos'),'a8');

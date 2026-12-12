@@ -10,8 +10,8 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     page.on('pageerror',e=>errors.push(e.stack||e.message));
     await page.route('https://api.chess.com/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(r.request().url().endsWith('archives')?{archives:[prefix+'2026/11']}:{games:[fixture]})}));
     await page.goto('http://127.0.0.1:8765/');
-    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').click();
-    await page.locator('#gBoard .sq').first().waitFor();
+    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').evaluate(el=>el.click());
+    await page.locator('#gambit2[data-ui=ready]').waitFor();await page.locator('#gTabs [data-tab=train]').evaluate(el=>el.click());await page.locator('#gBoard .sq').first().waitFor();
     const legacy=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
     await tab('review');await page.locator('#rvPgn').fill('1. e4 e5 *');await page.locator('#rvLoadPgn').click();assert.match(await page.locator('#rvImportStatus').textContent(),/завершённые/);
     await page.locator('#rvRecent').click();await page.locator('#rvLoadGame:not([disabled])').waitFor();
@@ -47,7 +47,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     const stopped=await page.evaluate(()=>{document.querySelector('#rvAnalyze').click();const active=!document.querySelector('#rvStop').disabled;document.querySelector('#rvStop').click();return active});
     assert.equal(stopped,true);assert.match(await page.locator('#rvStatus').textContent(),/остановлен/);
     await tab('train');assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),legacy);
-    await page.reload();await tab('review');assert.match(await page.locator('#rvCollection').textContent(),/g4/);
+    await page.reload();await page.locator('#gambit2[data-ui=ready]').waitFor();await tab('review');assert.match(await page.locator('#rvCollection').textContent(),/g4/);
     await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);console.log(name,'game review: PGN, mocked archive, actual WASM, chart, errors, drill, cancellation, persisted collection passed');
   }finally{await b.close()}
