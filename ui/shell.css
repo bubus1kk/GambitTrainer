@@ -1,8 +1,8 @@
-:root{--bg:#141618;--surface:#1e2124;--raised:#292d30;--line:#363b3e;--ink:#e6e8e5;--mut:#a5ada8;--accent:#8fae9b;--on-accent:#15231b;--error:#eca4a4;--warning:#d5b982;--hint:#c4ad79;--board-light:#dce1d8;--board-dark:#82988a;--board-last:#b8c5a1;--board-selected:#ddc993;color-scheme:dark;background:var(--bg)}
-:root[data-theme=light]{--bg:#f5f3ee;--surface:#fffdf9;--raised:#e8e4da;--line:#c9c4b8;--ink:#292c29;--mut:#626860;--accent:#536f5d;--on-accent:#fffdf9;--error:#9b3939;--warning:#805b20;color-scheme:light}
-@media(prefers-color-scheme:light){:root[data-theme=system]{--bg:#f5f3ee;--surface:#fffdf9;--raised:#e8e4da;--line:#c9c4b8;--ink:#292c29;--mut:#626860;--accent:#536f5d;--on-accent:#fffdf9;--error:#9b3939;--warning:#805b20;color-scheme:light}}
-:root[data-board=slate]{--board-light:#dee0e4;--board-dark:#87919e;--board-last:#b7c3d2;--board-selected:#d9c68e}
-:root[data-board=wood]{--board-light:#e8dccb;--board-dark:#a18a73;--board-last:#c6c397;--board-selected:#ddc993}
+:root,#gambit2{--bg:#141618;--surface:#1e2124;--raised:#292d30;--line:#363b3e;--ink:#e6e8e5;--mut:#a5ada8;--accent:#8fae9b;--on-accent:#15231b;--error:#eca4a4;--warning:#d5b982;--hint:#c4ad79;--board-light:#dce1d8;--board-dark:#82988a;--board-last:#b8c5a1;--board-selected:#ddc993;color-scheme:dark;background:var(--bg)}
+:root[data-theme=light],:root[data-theme=light] #gambit2{--bg:#f5f3ee;--surface:#fffdf9;--raised:#e8e4da;--line:#c9c4b8;--ink:#292c29;--mut:#626860;--accent:#536f5d;--on-accent:#fffdf9;--error:#9b3939;--warning:#805b20;color-scheme:light}
+@media(prefers-color-scheme:light){:root[data-theme=system],:root[data-theme=system] #gambit2{--bg:#f5f3ee;--surface:#fffdf9;--raised:#e8e4da;--line:#c9c4b8;--ink:#292c29;--mut:#626860;--accent:#536f5d;--on-accent:#fffdf9;--error:#9b3939;--warning:#805b20;color-scheme:light}}
+:root[data-board=slate],:root[data-board=slate] #gambit2{--board-light:#dee0e4;--board-dark:#87919e;--board-last:#b7c3d2;--board-selected:#d9c68e}
+:root[data-board=wood],:root[data-board=wood] #gambit2{--board-light:#e8dccb;--board-dark:#a18a73;--board-last:#c6c397;--board-selected:#ddc993}
 body{margin:0;background:var(--bg);color:var(--ink)}
 #gambit2{color-scheme:inherit;background:var(--bg);max-width:760px;padding:12px max(16px,env(safe-area-inset-right)) calc(98px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top));display:block;font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-height:100vh}
 #gambit2 .hidden{display:none!important}
@@ -150,7 +150,7 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #gambit2[data-ui=ready] #gTabs{margin:0}
 
 #gambit2 .ui-version-label{color:var(--mut);font-weight:500;letter-spacing:0;font-size:10px;margin-left:5px}
-@media(prefers-reduced-motion:no-preference){#gambit2[data-ui=ready]>section:not(.hidden){animation:ui-appear .16s ease-out}@keyframes ui-appear{from{opacity:.82}to{opacity:1}}}
+
 
 /* Native form controls can have intrinsic widths in narrow WebKit viewports. */
 #gambit2>section,#gambit2 details,#gambit2 .buttons>*{min-width:0;max-width:100%}
@@ -158,3 +158,107 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #gambit2 #gReview #rvFile{font-size:14px;padding:7px;min-inline-size:0;max-inline-size:100%;overflow:hidden}
 #gambit2 #rvFile::file-selector-button{max-width:100%;font-size:12px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--ink)}
 @media(max-width:360px){#gambit2 #rvImport{padding:9px}#gambit2 .analysis-panel select,#gambit2 #gReview select{font-size:14px;padding-inline:6px}#gambit2 .ta-summary .mut{margin-right:3px}}
+
+/* 9.0.1: explicit route visibility and compact mobile controls. */
+#gambit2>section[hidden],#gambit2>section.hidden{display:none!important}
+#gambit2>section.ui-hub:not([hidden]):not(.hidden){display:block!important;visibility:visible!important;opacity:1!important;content-visibility:visible}
+#gambit2[data-ui=ready]>.storage{display:none}
+#gambit2 .ui-page-title{margin:0 0 10px}
+#gambit2 .buttons button{flex:1 1 88px;min-width:0;word-break:normal;overflow-wrap:normal;white-space:normal;line-height:1.22;text-wrap:pretty;font-size:13px;padding:8px 7px}
+#gambit2 .ui-tile strong,#gambit2 .ui-tile small{overflow-wrap:normal;word-break:normal}
+#gambit2 .seg button{min-width:0;white-space:normal;word-break:normal;line-height:1.2}
+#gambit2 .tag{white-space:normal;text-align:right}
+#gambit2 .lessonhead>*{min-width:0}
+#gambit2 .ui-tile>span:nth-child(2){overflow-wrap:break-word}
+#gambit2 #plManual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#gambit2 #plManual button{min-height:44px}
+#gambit2 #plManual [data-result=loss]{color:var(--error)}
+#gambit2 #plManual [data-result=win]{color:var(--accent)}
+#gambit2 #plManual #plUndoLog{color:var(--mut)}
+#gambit2 .pl-settings{align-items:end;gap:8px}
+#gambit2 .pl-settings label{display:flex;flex-direction:column;justify-content:end;gap:3px}
+#gambit2 .pl-settings label>select,#gambit2 .pl-settings label>input{margin:0;width:100%}
+#gambit2 .ui-help{font-size:13px;color:var(--mut)}
+#gambit2 .ui-storage-note{font-size:11px}
+#gambit2 .feedback:empty,#gambit2 .mut:empty{display:none}
+#gambit2 .ui-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gambit2 .ui-disclosure>summary::-webkit-details-marker{display:none}
+#gambit2 .ui-disclosure>summary svg{width:16px;height:16px;flex:none}
+#gambit2 .ui-disclosure[open]>summary svg{transform:rotate(180deg)}
+#gambit2 button svg.lucide{width:18px;height:18px;vertical-align:middle;flex:none}
+#gambit2 #uiNav button svg.lucide,#gambit2 .ui-icon-button svg.lucide{width:21px;height:21px}
+#gambit2 .ui-tile .ui-tile-icon svg.lucide{width:20px;height:20px}
+#gambit2 .ui-tile>svg.lucide{width:15px;height:15px}
+#gambit2 #gReview .rv-board-zone .buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#gambit2 #gReview .rv-board-zone .buttons button{padding:7px 3px}
+@media(max-width:849px){
+ #gambit2{font-size:14px;line-height:1.42;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:calc(80px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ #gambit2 .ui-header{margin-bottom:10px;min-height:44px}
+ #gambit2 .ui-wordmark{font-size:21px}
+ #gambit2 .ui-location{font-size:11px;margin-top:1px}
+ #gambit2 .ui-icon-button{background:transparent}
+ #gambit2[data-ui=ready] #uiNav{gap:2px;padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+ #gambit2 #uiNav button{min-height:46px;font-size:11px;gap:2px;border-radius:8px;padding:3px}
+ #gambit2 .ui-intro{margin:0 0 12px}
+ #gambit2 .ui-intro h1{font-size:25px;margin:0 0 4px;letter-spacing:-.6px}
+ #gambit2 .ui-intro .ui-eyebrow{display:none}
+ #gambit2 .ui-home-grid{gap:8px}
+ #gambit2 .ui-hero{padding:12px;border-radius:12px;border:0}
+ #gambit2 .ui-hero-meta{margin-bottom:6px;font-size:11px}
+ #gambit2 .ui-hero h2{font-size:20px;margin-bottom:4px}
+ #gambit2 .ui-hero p,#gambit2 .ui-continue p{font-size:12px;line-height:1.35;margin-bottom:6px}
+ #gambit2 .ui-hero .wide{margin:4px 0}
+ #gambit2 .ui-hero .ui-text-action{min-height:36px;font-size:12px}
+ #gambit2 .ui-continue{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+ #gambit2 .ui-continue .ui-eyebrow{grid-column:1;font-size:10px;margin:0}
+ #gambit2 .ui-continue h2{grid-column:1;font-size:16px;line-height:1.25;margin:0}
+ #gambit2 .ui-continue p{grid-column:1;margin:0}
+ #gambit2 .ui-continue button{grid-column:2;grid-row:1/4;width:auto;min-width:0;padding:7px;font-size:12px;background:transparent;border:0;color:var(--accent)}
+ #gambit2 .ui-section-title{font-size:15px;margin:16px 0 6px}
+ #gambit2 .ui-tile-grid{gap:0;border-top:1px solid var(--line)}
+ #gambit2 .ui-tile{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:54px;padding:7px 2px;gap:9px}
+ #gambit2 .ui-tile-icon{background:transparent;width:29px;height:32px;border-radius:0}
+ #gambit2 .ui-tile small{font-size:11px;margin-top:1px;line-height:1.25}
+ #gambit2 .ui-metrics{padding:10px;gap:6px}
+ #gambit2 .ui-metrics strong{font-size:20px}
+ #gambit2 .ui-metrics span{font-size:11px}
+ #gambit2 .ui-disclosure{margin:6px 0;padding:2px 0}
+ #gambit2 .ui-disclosure>summary{font-size:13px;min-height:44px;padding:8px 0}
+ #gambit2 h2,#gambit2 .rv-heading h2,#gambit2 #gPlay>h2,#gambit2 #gTraining>h2{font-size:20px;line-height:1.22}
+ #gambit2 h3{font-size:16px;line-height:1.25;margin:12px 0 6px}
+ #gambit2 p{margin-block:6px}
+ #gambit2 .mut{font-size:12px;line-height:1.4}
+ #gambit2 .mate-details{padding:10px;margin:6px 0;border-radius:10px}
+ #gambit2 select{min-height:44px;padding:8px;font-size:16px}
+ #gambit2 #plSetup select,#gambit2 #uiAntiTilt select,#gambit2 #uiAntiTilt input{padding:7px;font-size:16px}
+ #gambit2 #plSetup .pl-settings{gap:8px 6px;margin:8px 0}
+ #gambit2 .pl-settings label{font-size:12px}
+ #gambit2 .pl-clock{margin:3px 0;padding:4px 8px;border:0;border-radius:6px}
+ #gambit2 .pl-clock strong:last-child{font-size:19px}
+ #gambit2 .pl-layout{margin:4px 0;gap:4px}
+ #gambit2 .pl-panel{margin:4px 0}
+ #gambit2 .buttons{margin:5px 0;gap:6px}
+ #gambit2 .wide{margin:5px 0}
+ #gambit2 .task{margin:5px 0}
+ #gambit2 .task strong{font-size:16px}
+ #gambit2 .feedback{min-height:0;margin:5px 0}
+ #gambit2 .tr-panel,#gambit2 .rv-graph{padding:10px;margin:6px 0}
+ #gambit2 .tr-metrics{gap:6px}
+ #gambit2 .tr-metrics>div{padding:8px}
+ #gambit2 .ta-summary{font-size:11px}
+ #gambit2 .lessonhead h2{font-size:19px}
+ #gambit2 #gReview input:not([type=checkbox]),#gambit2 #gReview textarea{padding:8px;margin:3px 0 6px}
+}
+@media(max-width:360px){#gambit2 .ui-continue{grid-template-columns:minmax(0,1fr) 100px}#gambit2 .buttons button{flex-basis:82px;font-size:12px}#gambit2 #gReview .rv-board-zone .buttons button{font-size:12px}#gambit2 .pl-settings{gap:6px}#gambit2 .pl-settings label{font-size:11px}}
+
+#gambit2 details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+#gambit2 details>summary::-webkit-details-marker{display:none}
+#gambit2 details>summary svg.lucide{width:16px;height:16px;flex:none;color:var(--mut)}
+#gambit2 details[open]>summary svg.lucide{transform:rotate(180deg)}
+#gambit2 .buttons button:has(>svg){display:flex;align-items:center;justify-content:center;gap:5px}
+@media(max-width:849px){#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:column;gap:2px}}
+
+#gambit2[data-storage-failed=true]>.storage{display:block!important}
+
+#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:row}
+@media(max-width:360px){#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:column}}
