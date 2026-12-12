@@ -25,7 +25,12 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.waitForFunction(()=>document.querySelector('#rvStatus').textContent.startsWith('Анализ завершён: 5/5'),{},{timeout:45000});
     assert.equal(await page.locator('#rvChart svg circle').count(),5);
     assert.match(await page.locator('#rvErrorList').textContent(),/Зевок.*g4/);
-    await page.locator('#rvMistakes').click();
+    await page.locator('#rvChart [data-error][data-ply="3"]').click();assert.match(await page.locator('#rvVerdict').textContent(),/Зевок/);assert.equal(await page.locator('#rvBoard .rv-square-mark').textContent(),'??');assert.match(await page.locator('#rvReason').textContent(),/мат/);
+    await page.locator('#rvVariant').click();assert.ok(await page.locator('#rvBoard [data-pos=g2]').evaluate(el=>!!el.querySelector('svg')));await page.locator('#rvVarReturn').click();assert.ok(await page.locator('#rvBoard [data-pos=g4]').evaluate(el=>!!el.querySelector('svg')));
+    await page.locator('#rvFirst').click();const scroll=await page.evaluate(()=>scrollY);await page.locator('#rvErrNext').click();assert.ok(Math.abs(await page.evaluate(()=>scrollY)-scroll)<150);assert.match(await page.locator('#rvVerdict').textContent(),/Зевок|Ошибка|Неточность/);
+    await page.locator('#rvErrorOpen').click();await page.locator('#rvErrorFilters [data-level=blunder]').click();await page.locator('#rvErrorList [data-error-ply="3"]').click();assert.equal(await page.locator('#rvErrorDialog').isVisible(),false);assert.match(await page.locator('#rvPly').textContent(),/g4/);
+    for(const width of [320,393,430,768,1440]){await page.setViewportSize({width,height:852});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const r=await page.evaluate(()=>({chart:document.querySelector('#rvChart').getBoundingClientRect().top,board:document.querySelector('#rvBoard').getBoundingClientRect().top,nav:document.querySelector('.rv-keybar').getBoundingClientRect().top}));assert.ok(r.chart<r.board&&r.board<r.nav)}await page.setViewportSize({width:390,height:844});
+    await page.locator('#rvErrorOpen').click();await page.locator('#rvMistakes').click();await page.locator('#rvErrorClose').click();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-review-v82')));
     const item=saved.find(x=>x.played==='g2g4');assert.ok(item);
     const row=page.locator('#rvCollection .rv-item').filter({hasText:'g4'});await row.getByText('Повторить',{exact:true}).click();

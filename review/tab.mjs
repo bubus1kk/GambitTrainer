@@ -4,14 +4,22 @@ import {positionMap,pvSan,evaluation} from '../engine/position.mjs';
 import {parsePgn,gameAt,play,playerColor,material,scoreCp,classify,terminalScore,analyzeGame,errorsOf,drillVerdict} from './model.mjs';
 import {recentGames,findGame} from './chesscom.mjs';
 import {KEY,read,saveError,attempt} from './collection.mjs';
-import {drawBoard,chart} from './board.mjs';
+import {drawBoard,arrow} from './board.mjs';
+import {reviewChart} from './timeline.mjs?v=930';
+import {moveReview,filteredErrors,nextError,reviewSymbols,describeMove} from './presentation.mjs?v=930';
 
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
 const engine=new UciEngine();
 const levels={blunder:'Зевок',mistake:'Ошибка',inaccuracy:'Неточность'};
 let art,active=false,record=null,ply=0,black=false,results=[],lastBudget=null,analysis=null,importing=null,archive=[],variant=null,drill=null,promotion=null,storage=null,nav=0;
 try{storage=localStorage}catch{}
-let collection=read(storage);
+let collection=read(storage),errorFilter='all';
+const errorDialog=$('rvErrorDialog');
+function closeErrors(){if(errorDialog.open&&errorDialog.close)errorDialog.close();else errorDialog.removeAttribute('open')}
+function showErrors(){if(errorDialog.showModal)errorDialog.showModal();else errorDialog.setAttribute('open','')}
+function selectedErrors(){return filteredErrors(record,results,$('rvOnlyMine').checked?mine():null,errorFilter)}
+function revealMain(){const el=$('rvBoard'),r=el.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-100)$('rvMain').scrollIntoView({block:'start',behavior:'auto'})}
+function selectError(i,fromList=false){closeErrors();go(i);if(fromList)revealMain()}
 const text=(id,value)=>{$(id).textContent=value};
 function status(value){text('rvStatus',value)}
 function importStatus(value){text('rvImportStatus',value)}
@@ -45,12 +53,14 @@ function controls(){
   $('rvFirst').disabled=$('rvPrev').disabled=!record||ply===0;
   $('rvNext').disabled=$('rvLast').disabled=!record||ply===n;
   $('rvSeek').disabled=!record;
-  $('rvVariant').disabled=!record||!results[ply]?.best;
+  $('rvVariant').disabled=!record||!!variant||!(errorAt(ply)?results[ply-1]?.best:results[ply]?.best);
+  $('rvVariantControls').classList.toggle('hidden',!variant);
+  const errors=selectedErrors();$('rvErrPrev').disabled=nextError(errors,ply,-1)===null;$('rvErrNext').disabled=nextError(errors,ply,1)===null;
   $('rvVarBack').disabled=!variant||variant.index===0;
   $('rvVarNext').disabled=!variant||variant.index>=variant.line.length;
   $('rvVarReturn').disabled=!variant;
   $('rvMistakes').disabled=!record||!mine()||!errorsOf(record,results,mine()).some(e=>e.best);
-  $('rvSaveOne').disabled=!record||!!variant||!(errorAt(ply)||errorAt(ply+1))?.best;
+  $('rvSaveOne').disabled=!record||!!variant||!errorAt(ply)?.best;
   $('rvDrillShow').disabled=!drill||drill.busy;
   $('rvDrillReset').disabled=!drill;
 }
@@ -61,43 +71,48 @@ function errorAt(i){
 }
 function renderMoves(){
   const list=$('rvMoves');list.replaceChildren();
-  const first=document.createElement('button');first.textContent='Начало';first.dataset.ply=0;first.onclick=()=>go(0);list.append(first);
+  const first=document.createElement('button');first.textContent='Начало';first.dataset.label='Начало';first.dataset.ply=0;first.onclick=()=>go(0);list.append(first);
   record.moves.forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.dataset.ply=i+1;
-    const full=m.before.split(' ')[5];b.textContent=(m.color==='w'?full+'. ':full+'… ')+m.san;b.onclick=()=>go(i+1);list.append(b);
+    const full=m.before.split(' ')[5];b.textContent=(m.color==='w'?full+'. ':full+'… ') +m.san;b.dataset.label=b.textContent;b.onclick=()=>go(i+1);list.append(b);
   });
 }
 function renderErrors(){
   const list=$('rvErrorList');list.replaceChildren();if(!record)return;
   const only=$('rvOnlyMine').checked?mine():null;
-  if($('rvOnlyMine').checked&&!only){list.textContent='Аккаунт не найден среди игроков. Отключи фильтр, чтобы увидеть все ходы.';return}
-  const errors=errorsOf(record,results,only);
+  if($('rvOnlyMine').checked&&!only)$('rvOnlyMine').checked=false;
+  const all=errorsOf(record,results,only),errors=selectedErrors();
+  for(const b of $('rvErrorFilters').querySelectorAll('button')){const level=b.dataset.level;b.setAttribute('aria-pressed',String(level===errorFilter));b.querySelector('span').textContent=level==='all'?all.length:all.filter(e=>e.level===level).length}
+  const index=errors.findIndex(e=>e.ply===ply);text('rvErrorPosition',errors.length?(index>=0?'Ошибка '+(index+1)+' из '+errors.length:'Ошибки · '+errors.length):'Ошибок нет');
   if(!errors.length){list.textContent='Ошибки не найдены в оценённых позициях или анализ ещё не завершён.';return}
   for(const e of errors){
     const row=document.createElement('div');row.className='rv-item';const details=document.createElement('div');const b=document.createElement('strong');b.className='rv-bad';b.textContent=levels[e.level]+' · '+e.move.before.split(' ')[5]+(e.move.color==='w'?'. ':'… ')+e.move.san;details.append(b);
     const small=document.createElement('div');small.className='mut';small.textContent='Потеря ≈ '+(e.loss/100).toFixed(2)+(e.mateLost?' · допущен мат':'');details.append(small);
-    const jump=document.createElement('button');jump.textContent='Разбор';jump.onclick=()=>go(e.ply-1);
+    const jump=document.createElement('button');jump.textContent='Разбор';jump.dataset.errorPly=e.ply;jump.onclick=()=>selectError(e.ply,true);
     const saveBtn=document.createElement('button');saveBtn.textContent='Сохранить';saveBtn.disabled=!e.best;saveBtn.onclick=()=>{saveOne(e);status('Позиция добавлена в коллекцию.')};row.append(details,jump,saveBtn);list.append(row);
   }
 }
 function render({draw=true}={}){
   if(!record||!art)return;
-  const g=variant?.game||new Chess(record.fens[ply]),current=results[ply],previous=ply?record.moves[ply-1]:null;
+  const g=variant?.game||new Chess(record.fens[ply]),current=results[ply],previous=ply?record.moves[ply-1]:null,base=variant?.base??ply;
   text('rvPlayers',record.white+' — '+record.black);
   text('rvTurn',(g.turn()==='w'?'Ход белых':'Ход чёрных')+' · '+record.result);
   text('rvPly',variant?'Вариант · '+variant.index+'/'+variant.line.length:'Позиция '+ply+'/'+record.moves.length+(previous?' · '+previous.san:''));
-  text('rvEval',variant&&variant.index>0?'Вариант · оценка не рассчитана':label(current?.info));
+  text('rvEval',variant&&variant.index>0?'Вариант · оценка не рассчитана':label(results[base]?.info));
   const mat=material(g);text('rvMaterial','Материал: белые '+mat.white+' · чёрные '+mat.black+' · баланс '+(mat.balance>0?'+':'')+mat.balance);
-  const e=errorAt(ply),next=errorAt(ply+1);
-  text('rvVerdict',variant?'Просмотр линии из исходной позиции.':e?levels[e.level]+' предыдущего хода: −'+(e.loss/100).toFixed(2)+(e.mateLost?' · допущен форсированный мат':''):next?'Следующий ход партии: '+levels[next.level]:'');
-  text('rvBest',current?.best?'Лучший ход: '+(pvSan(Chess,record.fens[ply],[current.best])||current.best):'Лучший ход пока не рассчитан.');
-  text('rvPv',current?.info?.pv?.length?'Продолжение: '+pvSan(Chess,record.fens[ply],current.info.pv):'');
-  $('rvWhite').style.height=((variant&&variant.index>0)||current?.info?.kind==='terminal'?50:evaluation(current?.info).white)+'%';
+  const e=errorAt(ply),review=moveReview(record,results,ply);
+  text('rvVerdict',variant?'Лучший вариант вместо хода партии':review?review.symbol+' '+review.label:ply?'Ход ещё не оценён':'Начальная позиция');$('rvVerdict').dataset.level=variant?'best':review?.level||'';
+  text('rvReason',variant?'Просмотр рекомендации из позиции до выбранного хода.':describeMove(record,results,ply));
+  const bestIndex=e?ply-1:ply,bestResult=results[bestIndex];
+  text('rvBest',bestResult?.best?(e?'Вместо '+previous.san+': ':'Рекомендация: ')+(pvSan(Chess,record.fens[bestIndex],[bestResult.best])||bestResult.best):'');
+  text('rvPv',bestResult?.info?.pv?.length?'Вариант: '+pvSan(Chess,record.fens[bestIndex],bestResult.info.pv,5):'');
+  $('rvWhite').style.height=((variant&&variant.index>0)||results[base]?.info?.kind==='terminal'?50:evaluation(results[base]?.info).white)+'%';
+  $('rvWhite').style.top=black?'0':'auto';$('rvWhite').style.bottom=black?'auto':'0';
   $('rvSeek').value=ply;
-  $('rvMoves').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.ply===ply));
+  $('rvMoves').querySelectorAll('button').forEach(b=>{const i=+b.dataset.ply,r=moveReview(record,results,i);b.classList.toggle('on',i===ply);b.dataset.level=r?.level||'';b.textContent=b.dataset.label+(r?' '+r.symbol:'');if(i===ply){b.setAttribute('aria-current','step');const list=$('rvMoves');if(b.offsetLeft<list.scrollLeft||b.offsetLeft+b.offsetWidth>list.scrollLeft+list.clientWidth)list.scrollLeft=b.offsetLeft-list.clientWidth/2+b.offsetWidth/2}else b.removeAttribute('aria-current')});
   const done=results.filter(Boolean).length;$('rvProgress').max=results.length;$('rvProgress').value=done;
-  if(draw)drawBoard($('rvBoard'),g,art,{black,last:variant?(variant.line[variant.index-1]||null):previous?.uci,best:variant?variant.line[variant.index]:current?.best});
-  chart($('rvChart'),results,ply,scoreCp,go);
+  if(draw){const board=$('rvBoard');drawBoard(board,g,art,{black,last:variant?(variant.line[variant.index-1]||null):previous?.uci,best:null});if(variant)arrow(board,variant.line[variant.index],black,'coach-good');else if(e){arrow(board,e.move.uci,black,'coach-bad');const square=board.querySelector('[data-pos="'+e.move.uci.slice(2,4)+'"]');if(square){const mark=document.createElement('span');mark.className='rv-square-mark';mark.dataset.level=e.level;mark.textContent=reviewSymbols[e.level];square.append(mark)}}else arrow(board,current?.best,black,'coach-good')}
+  reviewChart($('rvChart'),record,results,ply,selectedErrors(),go);text('rvChartValue',label(current?.info));
   renderErrors();controls();
 }
 async function go(index){
@@ -108,9 +123,9 @@ async function go(index){
 }
 function load(pgn,meta={}){
   const next=parsePgn(pgn,meta);
-  reviewPlayer=meta.reviewPlayer||null;
+  reviewPlayer=meta.reviewPlayer||null;errorFilter='all';closeErrors();
   stopAnalysis();stopDrill(true);nav++;record=next;ply=0;black=mine()==='b';variant=null;results=Array(record.fens.length).fill(null);lastBudget=null;
-  $('rvWorkspace').classList.remove('hidden');$('rvSeek').max=record.moves.length;$('rvImport').open=false;
+  $('rvWorkspace').classList.remove('hidden');$('rvSeek').max=record.moves.length;$('rvImport').open=false;$('rvOnlyMine').checked=!!mine();$('rvReviewSettings').open=true;
   renderMoves();render();
   const rating=r=>r===null?'—':String(r);
   importStatus(record.white+' ('+rating(record.whiteRating)+') — '+record.black+' ('+rating(record.blackRating)+') · '+record.result+' · '+record.moves.length+' полуходов. Рейтинги из архива — послематчевые.');
@@ -138,7 +153,7 @@ async function run(){
   stopDrill(true);
   const a=new AbortController(),r=record,budget=$('rvBudget').value;analysis=a;
   if(lastBudget!==budget){results=Array(r.fens.length).fill(null);lastBudget=budget}
-  status('Анализирую позиции…');controls();
+  $('rvReviewSettings').open=false;status('Анализирую позиции…');controls();
   try{
     const output=await analyzeGame(r,engine,{budget,signal:a.signal,existing:results,onPosition:(i,v,all)=>{
       if(analysis!==a||record!==r)return;
@@ -203,9 +218,10 @@ async function checkDrill(u){
   finally{if(drill===d&&id===d.revision){d.busy=false;engine.dispose();controls()}}
 }
 function beginVariant(){
-  if(!record||!results[ply]?.best)return;
-  const current=results[ply],pv=current.info?.pv||[];
-  variant={game:gameAt(record,ply),line:pv[0]===current.best?pv:[current.best],index:0};nav++;render();
+  const base=errorAt(ply)?ply-1:ply;
+  if(!record||!results[base]?.best)return;
+  const current=results[base],pv=current.info?.pv||[];
+  variant={game:gameAt(record,base),base,line:pv[0]===current.best?pv:[current.best],index:0};nav++;render();
 }
 async function variantStep(dir){
   if(!variant)return;const v=variant,id=++nav;
@@ -221,16 +237,20 @@ $('rvFile').onchange=async()=>{const f=$('rvFile').files?.[0];if(!f)return;if(f.
 $('rvUser').onchange=()=>{if(record){black=mine()==='b';render()}};
 $('rvFirst').onclick=()=>go(0);$('rvPrev').onclick=()=>go(ply-1);$('rvNext').onclick=()=>go(ply+1);$('rvLast').onclick=()=>go(record.moves.length);
 $('rvSeek').oninput=e=>go(+e.target.value);$('rvFlip').onclick=()=>{black=!black;nav++;render()};
-$('rvAnalyze').onclick=run;$('rvStop').onclick=()=>stopAnalysis();$('rvOnlyMine').onchange=renderErrors;
+$('rvAnalyze').onclick=run;$('rvStop').onclick=()=>stopAnalysis();$('rvOnlyMine').onchange=()=>render({draw:false});
+$('rvErrorOpen').onclick=showErrors;$('rvErrorClose').onclick=closeErrors;
+$('rvErrPrev').onclick=()=>{const i=nextError(selectedErrors(),ply,-1);if(i!==null)selectError(i)};
+$('rvErrNext').onclick=()=>{const i=nextError(selectedErrors(),ply,1);if(i!==null)selectError(i)};
+$('rvErrorFilters').onclick=e=>{const b=e.target.closest('button[data-level]');if(b){errorFilter=b.dataset.level;render({draw:false})}};
 $('rvMistakes').onclick=()=>{const color=mine();if(!color)return;for(const e of errorsOf(record,results,color))collection=saveError(collection,record,e,results[e.ply-1],lastBudget||'quick');save();status('Коллекция обновлена.')};
-$('rvSaveOne').onclick=()=>{const e=errorAt(ply)||errorAt(ply+1);if(e){saveOne(e);status('Позиция добавлена в коллекцию.')}};
+$('rvSaveOne').onclick=()=>{const e=errorAt(ply);if(e){saveOne(e);status('Позиция добавлена в коллекцию.')}};
 $('rvVariant').onclick=beginVariant;$('rvVarBack').onclick=()=>variantStep(-1);$('rvVarNext').onclick=()=>variantStep(1);$('rvVarReturn').onclick=()=>{variant=null;nav++;render()};
 $('rvDrillShow').onclick=()=>{if(drill&&!drill.busy&&!drill.done){drill.best=drill.item.best;drawDrill();text('rvDrillStatus','Рекомендованный ход: '+pvSan(Chess,drill.item.fen,[drill.item.best]))}};
 $('rvDrillReset').onclick=()=>{if(drill)startDrill(drill.item)};$('rvDrillClose').onclick=()=>{stopDrill(true);controls()};
 $('rvPromotion').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=promotion;closePromotion();if(p)checkDrill(p.from+p.to+b.value)});
 $('rvPromoCancel').onclick=closePromotion;$('rvPromotion').addEventListener('cancel',()=>{promotion=null});
 root.addEventListener('gambit:review-pgn',e=>{if(typeof e.detail?.pgn!=='string')return;try{stopImport();$('rvPgn').value=e.detail.pgn;load(e.detail.pgn,{reviewPlayer:e.detail.user})}catch(err){importStatus(err.message);$('rvImport').open=true}});
-root.addEventListener('gambit:tab',e=>{if(e.detail.tab==='review'){active=true;art=e.detail;renderCollection();render();if(drill)drawDrill();controls()}else if(active){active=false;nav++;stopImport();stopAnalysis();stopDrill(true);engine.dispose();art.clearMotion($('rvBoard'));art.clearMotion($('rvDrillBoard'))}});
+root.addEventListener('gambit:tab',e=>{if(e.detail.tab==='review'){active=true;art=e.detail;renderCollection();render();if(drill)drawDrill();controls()}else if(active){active=false;nav++;closeErrors();stopImport();stopAnalysis();stopDrill(true);engine.dispose();art.clearMotion($('rvBoard'));art.clearMotion($('rvDrillBoard'))}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stopImport();stopAnalysis('Анализ приостановлен при сворачивании. Нажми анализ для продолжения.');stopDrill(true);engine.dispose()}});
 window.addEventListener('pagehide',()=>{stopImport();stopAnalysis();stopDrill(true);engine.dispose()});
 importControls();controls();

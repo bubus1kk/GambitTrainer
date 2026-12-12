@@ -1,0 +1,2 @@
+# 9.3 review workspace
+Compact graph directly beside board controls, severity dots and rail symbols, error dialog with own-side and severity filters, next/previous key moments, horizontal move ribbon, current move reason, colored board annotation. Error selections show post-move position; best variation starts from pre-move position and returns to selected ply. No official Chess.com accuracy or proprietary move labels. Existing classifier, analysis and collection unchanged. Mobile browser tests and physical iPhone manual acceptance separate.
