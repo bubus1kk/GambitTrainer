@@ -16,7 +16,8 @@ const text=(id,value)=>{$(id).textContent=value};
 function status(value){text('rvStatus',value)}
 function importStatus(value){text('rvImportStatus',value)}
 function user(){return $('rvUser').value}
-function mine(){return record?playerColor(record,user()):null}
+let reviewPlayer=null;
+function mine(){return record?playerColor(record,reviewPlayer||user()):null}
 function label(info){return !info?'—':info.kind==='terminal'?'0,00 · ничья':info.terminal?(info.value>0?'Мат · белые':'Мат · чёрные'):evaluation(info).label+' · глубина '+info.depth}
 function save(){try{storage.setItem(KEY,JSON.stringify(collection))}catch{storage=null}renderCollection()}
 function stopAnalysis(message='Анализ остановлен.'){
@@ -107,6 +108,7 @@ async function go(index){
 }
 function load(pgn,meta={}){
   const next=parsePgn(pgn,meta);
+  reviewPlayer=meta.reviewPlayer||null;
   stopAnalysis();stopDrill(true);nav++;record=next;ply=0;black=mine()==='b';variant=null;results=Array(record.fens.length).fill(null);lastBudget=null;
   $('rvWorkspace').classList.remove('hidden');$('rvSeek').max=record.moves.length;$('rvImport').open=false;
   renderMoves();render();
@@ -227,7 +229,7 @@ $('rvDrillShow').onclick=()=>{if(drill&&!drill.busy&&!drill.done){drill.best=dri
 $('rvDrillReset').onclick=()=>{if(drill)startDrill(drill.item)};$('rvDrillClose').onclick=()=>{stopDrill(true);controls()};
 $('rvPromotion').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=promotion;closePromotion();if(p)checkDrill(p.from+p.to+b.value)});
 $('rvPromoCancel').onclick=closePromotion;$('rvPromotion').addEventListener('cancel',()=>{promotion=null});
-root.addEventListener('gambit:review-pgn',e=>{if(typeof e.detail?.pgn!=='string')return;try{$('rvPgn').value=e.detail.pgn;load(e.detail.pgn);if(e.detail.user){$('rvUser').value=e.detail.user;black=mine()==='b';render()}}catch(err){importStatus(err.message);$('rvImport').open=true}});
+root.addEventListener('gambit:review-pgn',e=>{if(typeof e.detail?.pgn!=='string')return;try{stopImport();$('rvPgn').value=e.detail.pgn;load(e.detail.pgn,{reviewPlayer:e.detail.user})}catch(err){importStatus(err.message);$('rvImport').open=true}});
 root.addEventListener('gambit:tab',e=>{if(e.detail.tab==='review'){active=true;art=e.detail;renderCollection();render();if(drill)drawDrill();controls()}else if(active){active=false;nav++;stopImport();stopAnalysis();stopDrill(true);engine.dispose();art.clearMotion($('rvBoard'));art.clearMotion($('rvDrillBoard'))}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stopImport();stopAnalysis('Анализ приостановлен при сворачивании. Нажми анализ для продолжения.');stopDrill(true);engine.dispose()}});
 window.addEventListener('pagehide',()=>{stopImport();stopAnalysis();stopDrill(true);engine.dispose()});
