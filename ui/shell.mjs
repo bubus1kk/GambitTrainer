@@ -1,5 +1,5 @@
 import {KEY,read,validRoute,group,TITLES,LEARNING,FOCUS} from './model.mjs';
-import {createMotion} from './motion.mjs?v=903';
+import {createMotion} from './motion.mjs?v=910';
 import {TASKS} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
 import {readGenerated,totals} from '../tactics/generated-progress.mjs';
@@ -74,7 +74,7 @@ $('uiSettingsClose').onclick=close;$('uiSettingsDone').onclick=close;
 for(const [id,key,checkbox] of [['uiTheme','theme'],['uiBoardTheme','board'],['uiMotion','motion',true],['uiFocus','focus',true],['uiResume','resume',true],['uiBudget','budget']]){
  $(id).onchange=()=>{prefs={...prefs,[key]:checkbox?$(id).checked:$(id).value};if(key==='budget')for(const el of [$('anBudget'),$('rvBudget')]){if(!el.disabled)el.value=prefs.budget}save();apply()};
 }
-const CACHE='gambit-ui-9.0.3';
+const CACHE='gambit-ui-9.1.0';
 // Check existing registrations only; offline installation remains opt-in.
 if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{});
 async function offlineStatus(){

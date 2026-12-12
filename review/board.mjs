@@ -2,13 +2,13 @@ import {positionMap} from '../engine/position.mjs';
 const files='abcdefgh',names={P:'пешка',N:'конь',B:'слон',R:'ладья',Q:'ферзь',K:'король'};
 const ns='http://www.w3.org/2000/svg';
 function svgNode(tag,attrs){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n}
-export function arrow(el,u,black){
+export function arrow(el,u,black,kind=''){
   if(!u||u.length<4)return;
   const coords=s=>{const x=files.indexOf(s[0]),y=8-Number(s[1]);return black?[7-x,7-y]:[x,y]};
   const a=u.slice(0,2),b=u.slice(2,4),[x,y]=coords(a),[tx,ty]=coords(b),dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy);if(!len)return;
   for(const s of [a,b])el.querySelector('[data-pos="'+s+'"]')?.classList.add('an-recommend');
   const ex=tx+.5,ey=ty+.5,ux=dx/len,uy=dy/len;
-  const svg=svgNode('svg',{viewBox:'0 0 8 8','aria-hidden':'true',class:'an-arrow'});
+  const svg=svgNode('svg',{viewBox:'0 0 8 8','aria-hidden':'true',class:'an-arrow'+(kind?' '+kind:'')});
   svg.append(svgNode('line',{x1:x+.5,y1:y+.5,x2:ex-ux*.34,y2:ey-uy*.34,stroke:'#e6ab35','stroke-width':.13,'stroke-linecap':'round'}),svgNode('polygon',{points:[[ex,ey],[ex-ux*.43-uy*.18,ey-uy*.43+ux*.18],[ex-ux*.43+uy*.18,ey-uy*.43-ux*.18]].map(p=>p.join(',')).join(' '),fill:'#e6ab35'}));el.append(svg);
 }
 export function drawBoard(el,game,art,{black=false,last=null,best=null,selected='',onTap=null}={}){
