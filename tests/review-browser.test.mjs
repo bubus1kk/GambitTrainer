@@ -66,7 +66,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#rvImport summary').click();
     await page.locator('#rvPgn').fill('[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. Nc3 Qc7 13. Be3 Bb7 14. Rc1 Rfe8 15. a3 Bf8 16. Ba2 h6 1-0');
     await page.locator('#rvLoadPgn').click();await page.waitForFunction(()=>document.querySelector('#rvMoves [data-ply="32"]'));
-    await page.locator('#rvFirst').click();await page.locator('#rvLast').scrollIntoViewIfNeeded();
+    assert.equal(await page.locator('#rvFirst').isDisabled(),true,'import opens at the initial position');await page.locator('#rvLast').scrollIntoViewIfNeeded();
     const beforeScroll=await page.evaluate(()=>scrollY);
     await page.locator('#rvLast').click();assert.match(await page.locator('#rvPly').textContent(),/h6/);
     const list=page.locator('#rvMoves');
