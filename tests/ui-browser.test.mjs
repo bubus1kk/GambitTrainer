@@ -12,7 +12,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await ready();await route('home');
   assert.equal(await p.locator('#uiNav button:visible').count(),4);assert.equal(await p.locator('#gTabs').isVisible(),false);
   assert.equal(await p.locator('#uiSolved').textContent(),'0/34');
-  const check=async()=>{const r=await p.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(r.scroll<=r.w+1,JSON.stringify(r))};
+  const check=async()=>{const r=await p.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,route:document.querySelector('#gambit2').dataset.route,over:[...document.querySelectorAll('#gambit2 *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'svg',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width,scroll:e.scrollWidth}))}));if(r.scroll>r.w+1)await p.screenshot({path:'test-artifacts/'+name+'-overflow-'+r.route+'-'+r.w+'.png',fullPage:true});assert.ok(r.scroll<=r.w+1,JSON.stringify(r))};
   await check();await p.screenshot({path:'test-artifacts/'+name+'-home-mobile.png',fullPage:true});
   // Public navigation only: group -> tile. Focus Back must always be available.
   const primary=async t=>{if(!await p.locator('#uiNav').isVisible())await p.locator('#uiBack').click();await p.locator('#uiNav [data-route="'+t+'"]').click();await route(t)};

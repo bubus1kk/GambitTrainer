@@ -151,3 +151,10 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 
 #gambit2 .ui-version-label{color:var(--mut);font-weight:500;letter-spacing:0;font-size:10px;margin-left:5px}
 @media(prefers-reduced-motion:no-preference){#gambit2[data-ui=ready]>section:not(.hidden){animation:ui-appear .16s ease-out}@keyframes ui-appear{from{opacity:.82}to{opacity:1}}}
+
+/* Native form controls can have intrinsic widths in narrow WebKit viewports. */
+#gambit2>section,#gambit2 details,#gambit2 .buttons>*{min-width:0;max-width:100%}
+#gambit2 .buttons button{white-space:normal;overflow-wrap:anywhere}
+#gambit2 #gReview #rvFile{font-size:14px;padding:7px;min-inline-size:0;max-inline-size:100%;overflow:hidden}
+#gambit2 #rvFile::file-selector-button{max-width:100%;font-size:12px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--ink)}
+@media(max-width:360px){#gambit2 #rvImport{padding:9px}#gambit2 .analysis-panel select,#gambit2 #gReview select{font-size:14px;padding-inline:6px}#gambit2 .ta-summary .mut{margin-right:3px}}
