@@ -99,7 +99,7 @@ function end(){
   state=finishSession(state,state.active,t);lock(false);persist();renderDashboard();
 }
 function next(){
-  const s=state.active;if(!s||!running())return;
+  const s=state.active;if(!s||!running()||$('taBoard').dataset.state==='moving')return;
   const t=now();if(activeElapsed(s,since,t)>=s.targetMs){end();return}
   if(s.current&&!s.current.outcome){state=applyEvent(state,{id:s.current.id,kind:'skip',at:t},legacy);state={...state,active:finishItem(s,'skip',t)}}
   const picked=pickWarm(TASKS,state,legacy,state.active,t);
@@ -112,6 +112,7 @@ function resume(){
   if(state.active.elapsedMs>=state.active.targetMs){end();return}
   since=now();lastCheckpoint=since;
   if(!state.active.current||state.active.current.outcome){next();return}
+  if(!taskBy(state.active.current.id)){state={...state,active:{...state.active,current:null}};next();return}
   openTask(state.active.current.id,true);updateWarm();
 }
 $('trStart').onclick=()=>{if(state.active)return;state={...state,active:startSession(+$('trMinutes').value,now())};persist();resume()};
