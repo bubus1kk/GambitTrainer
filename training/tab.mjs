@@ -1,5 +1,6 @@
 import {TASKS,CATEGORIES} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
+import {readGenerated,totals} from '../tactics/generated-progress.mjs';
 import {read as readPersonal} from '../review/collection.mjs';
 import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily} from './model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
@@ -39,7 +40,7 @@ function updateWarm(){
 function renderDashboard(){
   const n=now(),rows=stats(TASKS,state,legacy,n),list=Object.values(rows);
   const recent=state.events.slice(-20),clean=recent.filter(e=>e.outcome==='clean').length;
-  text('trSolved',list.reduce((a,r)=>a+r.solved,0)+'/'+TASKS.length);
+  const generated=readGenerated(storage);text('trSolved',list.reduce((a,r)=>a+r.solved,0)+totals(generated).solved);
   text('trDue',list.reduce((a,r)=>a+r.due,0));
   text('trAccuracy',recent.length?Math.round(clean/recent.length*100)+'% ('+recent.length+')':'Нет данных');
   text('trSessions',state.sessions.length);
@@ -66,7 +67,8 @@ function renderDashboard(){
     if(r.weak)heading.classList.add('tr-weak');
     const rate=r.recent.length?r.clean+'/'+r.recent.length+' чистых':'нет новых попыток';
     details.append(heading,element('div','Решено '+r.solved+'/'+r.total+' · ошибок '+r.wrong+' · к повторению '+r.due,'mut'),element('div',rate+' · уровень: '+levelNames[r.targetLevel]+(r.weak?' · слабая сторона':r.recent.length<3?' · мало данных':''),'mut'));
-    const btn=element('button','Тренировать');btn.type='button';btn.onclick=()=>{const t=recommend(TASKS.filter(t=>t.category===id),state,legacy,now());if(t)openTask(t.id)};
+    const gen=generated.counts[id];if(gen?.solved||gen?.wrong)details.append(element('div','Новые позиции: '+(gen.solved||0)+' решено · '+(gen.wrong||0)+' ошибок','mut'));
+    const btn=element('button','Тренировать');btn.type='button';btn.onclick=()=>{root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:id}}));navigate('tactics')};
     row.append(details,btn);categories.append(row);
   }
   const graph=$('trChart');graph.replaceChildren();

@@ -1,7 +1,8 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {UciEngine} from '../engine/uci.mjs';
 import {positionMap,moveUci,pvSan} from '../engine/position.mjs';
-import {drawBoard} from '../review/board.mjs';
+import {drawBoard,arrow} from '../review/board.mjs?v=910';
+import {assess} from './coach.mjs?v=910';
 import {recentGames,normalizeUser} from '../review/chesscom.mjs';
 import {LEVELS,TIMES,other,win,play,startingPosition,createClock,startClock,remaining,pauseClock,completeClock,resultOf,flagResult,chooseMove,completedPgn,outcome,acceleration,lossStreak,archiveOutcomes,archiveTimes} from './model.mjs';
 import {KEY,read} from './storage.mjs';
@@ -12,7 +13,9 @@ const text=(id,v)=>{$(id).textContent=v},node=(tag,t,cls='')=>{const el=document
 const names={win:'Победа',loss:'Поражение',draw:'Ничья'};
 let active=false,art,openings=[],match=null,epoch=0,busy=false,moving=false,selected='',hint=null,promotion=null,sync=null,storage=null;
 try{storage=localStorage}catch{}
-let data=read(storage);
+let data={...read(storage),source:'archive'};
+let pendingCoach=null;
+if(data.archiveUser)$('plUser').value=data.archiveUser;
 match=readActive(storage);
 const now=()=>performance.now();let lastSaved=0;
 function saveActive(){
@@ -23,7 +26,7 @@ function persist(){try{storage.setItem(KEY,JSON.stringify(data))}catch{storage=n
 function say(t){text('plFeedback',t)}
 function setupMessage(t){text('plSetupStatus',t)}
 function closePromo(){promotion=null;const d=$('plPromo');if(d.open&&d.close)d.close();else d.removeAttribute('open')}
-function stopAsync(){epoch++;engine.dispose();busy=false;moving=false;art?.clearMotion(board);closePromo()}
+function stopAsync(){pendingCoach=null;epoch++;engine.dispose();busy=false;moving=false;art?.clearMotion(board);closePromo()}
 function live(){return !!match&&!match.end}
 function humanTurn(){return live()&&match.game.turn()===match.player}
 function format(ms){if(ms===null)return '∞';const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -38,16 +41,18 @@ function controls(){
   const m=match,playing=live();
   $('plStart').disabled=playing;
   $('plPause').disabled=!playing;$('plPause').textContent=m?.paused?'Продолжить':'Пауза';
-  $('plHint').disabled=!playing||m.paused||!humanTurn()||busy||moving||m.mode!=='teach'||!!promotion;
+  $('plHint').disabled=!playing||m.paused||!humanTurn()||busy||moving||m.mode!=='teach'||!!promotion||!!pendingCoach;
   $('plHint').classList.toggle('hidden',m?.mode==='solo');
   $('plResign').disabled=!playing;$('plDraw').disabled=!playing;
   $('plPost').classList.toggle('hidden',!m?.pgn);
-  $('plBoard').dataset.state=!m?'empty':m.end?'ended':m.paused?'paused':moving?'moving':busy?'thinking':humanTurn()?'human':'opponent';
+  $('plWarning').classList.toggle('hidden',!pendingCoach?.warning);
+  $('plBoard').dataset.state=pendingCoach?.warning?'warning':!m?'empty':m.end?'ended':m.paused?'paused':moving?'moving':busy?'thinking':humanTurn()?'human':'opponent';
 }
 function render(){
   if(!match||!art)return;
   const m=match;
   drawBoard(board,m.game,art,{black:m.player==='b',selected,last:m.last,best:m.mode==='teach'?hint:null,onTap:tap});
+  if(pendingCoach?.warning){const w=pendingCoach.warning;arrow(board,w.u,m.player==='b','coach-bad');if(w.best)arrow(board,w.best,m.player==='b','coach-good');if(w.risk)board.querySelector('[data-pos="'+w.risk.square+'"]')?.classList.add('coach-danger-square');text('plWarnTitle',w.symbol+' '+w.severity);text('plWarnReason',w.reason)}
   text('plMoves',m.game.history().join(' ')||'Ходов после стартовой позиции нет.');
   text('plMeLabel','Ты · '+(m.player==='w'?'белые':'чёрные'));
   text('plOppLabel','Stockfish · '+(m.player==='w'?'чёрные':'белые'));
@@ -110,7 +115,7 @@ function start(forceCalm=false){
   }catch(e){setupMessage(e.message);$('plSetup').open=true}
 }
 function tap(s){
-  if(!active||!live()||match.paused||!humanTurn()||busy||moving||promotion||checkFlag())return;
+  if(!active||!live()||match.paused||!humanTurn()||busy||moving||promotion||pendingCoach||checkFlag())return;
   const g=match.game;
   if(g.get(s)?.color===g.turn()){selected=selected===s?'':s;hint=null;render();return}
   if(!selected)return;
@@ -119,7 +124,37 @@ function tap(s){
   if(options.some(m=>m.promotion)){
     promotion={from:selected,to:s};const d=$('plPromo');if(d.showModal)d.showModal();else d.setAttribute('open','');controls();return;
   }
-  makeMove(moveUci(options[0]));
+  propose(moveUci(options[0]));
+}
+async function propose(u){
+  if(!active||!live()||match.paused||busy||moving||pendingCoach||checkFlag())return;
+  const m=match;
+  if(m.mode!=='teach'||!humanTurn()){makeMove(u);return}
+  const beforeFen=m.game.fen(),next=new Chess(beforeFen);
+  try{play(next,u)}catch{return}
+  if(next.isGameOver()){makeMove(u);return}
+  const id=epoch;
+  // Neither engine search nor the warning dialog consumes player time in teaching mode.
+  m.clock=pauseClock(m.clock,now());busy=true;controls();say('Проверяю ход…');
+  let before=null,after=null,failed=false;
+  try{
+    before=await engine.analyze(engineArgs(m,20,'quick'));
+    if(epoch!==id||m!==match||!active||m.paused)return;
+    after=await engine.analyze({fen:m.initialFen,moves:[...m.game.history({verbose:true}).map(moveUci),u],turn:next.turn(),skill:20,budget:'quick'});
+  }catch(e){if(epoch!==id||m!==match)return;failed=true}
+  if(epoch!==id||m!==match||!active||m.paused)return;
+  busy=false;
+  let warning=null;try{warning=assess({fen:beforeFen,u,before,after,color:m.player})}catch{}
+  if(warning){hint=null;selected='';pendingCoach={u,warning};render();say('Проверь последствия выбранного хода.');return}
+  if(failed)say('Оценка недоступна; ход будет выполнен без проверки движком.');
+  makeMove(u);
+}
+function rejectCoach(){
+ if(!pendingCoach||!live())return;pendingCoach=null;selected='';hint=null;
+ match.clock=startClock(match.clock,match.game.turn(),now());render();say('Выбери другой ход.');
+}
+function acceptCoach(){
+ if(!pendingCoach||!live())return;const u=pendingCoach.u;pendingCoach=null;render();makeMove(u);
 }
 async function makeMove(u){
   if(!active||!live()||match.paused||moving||checkFlag())return;
@@ -145,7 +180,7 @@ async function computer(){
   }catch(e){if(epoch===id&&m===match&&e.name!=='AbortError'){pause('Движок недоступен: '+e.message+' Нажми «Продолжить», чтобы повторить.');}}
 }
 async function requestHint(){
-  if(!live()||match.mode!=='teach'||match.paused||!humanTurn()||busy||moving||promotion)return;
+  if(!live()||match.mode!=='teach'||match.paused||!humanTurn()||busy||moving||promotion||pendingCoach)return;
   const m=match,id=epoch;busy=true;controls();say('Ищу рекомендацию…');
   try{
     const r=await engine.analyze(engineArgs(m,20,'normal'));
@@ -160,15 +195,14 @@ function openReview(pgn){
   root.querySelector('[data-tab="review"]').click();
   root.dispatchEvent(new CustomEvent('gambit:review-pgn',{detail:{pgn,user:'GambitPlayer'}}));
 }
-function selectedRows(){return data.source==='archive'?data.archiveUser===$('plUser').value.trim().toLowerCase()?data.archive:[]:data.manual}
+function selectedRows(){return data.archiveUser===$('plUser').value.trim().toLowerCase()?data.archive:[]}
 function renderLog(){
-  $('plSource').value=data.source;$('plManual').classList.toggle('hidden',data.source!=='manual');$('plArchive').classList.toggle('hidden',data.source!=='archive');
-  $('plUndoLog').disabled=!data.manual.length;$('plSync').disabled=!!sync;$('plSyncStop').disabled=!sync;
+  $('plSync').disabled=!!sync;$('plSyncStop').disabled=!sync;
   const rows=selectedRows(),losses=lossStreak(rows);
-  text('plTiltAdvice',losses>=2?'Поражений подряд: '+losses+'. Рекомендую перерыв 5–10 минут и короткую разминку, прежде чем продолжать Rapid.':rows.length?'Поражений подряд: '+losses+'. Перед следующей партией оцени концентрацию.':'Нет результатов. Отметь завершённую рейтинговую партию или загрузи архив.');
-  const times=data.source==='archive'?(data.archiveUser===$('plUser').value.trim().toLowerCase()?data.archiveTimes:[]):match?.times||data.games[0]?.times||[];
+  text('plTiltAdvice',losses>=2?'Поражений подряд: '+losses+'. Рекомендую перерыв 5–10 минут и короткую разминку, прежде чем продолжать Rapid.':rows.length?'Поражений подряд: '+losses+'. Перед следующей партией оцени концентрацию.':'Нет результатов. Загрузи завершённые партии Chess.com.');
+  const times=data.archiveUser===$('plUser').value.trim().toLowerCase()?data.archiveTimes:[];
   const a=acceleration(Array.isArray(times)?times:[]);
-  text('plSpeed',a.count<6?'Темп: недостаточно данных (нужно минимум 6 измеренных ходов).':(a.fast?'Резкое ускорение: ':'Темп: ')+(a.recent/1000).toFixed(1)+' с (последние 3) против '+(a.baseline/1000).toFixed(1)+' с (предыдущие). '+(data.source==='archive'?'Часы последней доступной Rapid 10+0.':'Локальная тренировочная партия.'));
+  text('plSpeed',a.count<6?'Темп: недостаточно данных (нужно минимум 6 измеренных ходов).':(a.fast?'Резкое ускорение: ':'Темп: ')+(a.recent/1000).toFixed(1)+' с (последние 3) против '+(a.baseline/1000).toFixed(1)+' с (предыдущие). '+'Часы последней доступной Rapid 10+0.');
   const log=$('plLog');log.replaceChildren();
   if(!rows.length)log.append(node('p','Записей пока нет.','mut'));
   for(const r of rows.slice(0,10)){const row=node('div','','pl-log');row.append(node('span',names[r.outcome]+(r.opponent?' · '+r.opponent:'')),node('span',new Date(r.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}),'mut'));log.append(row)}
@@ -190,7 +224,7 @@ async function syncArchive(){
     const rows=archiveOutcomes(games,user),latest=games.find(g=>g.rated===true&&g.time_class==='rapid'&&g.time_control==='600'&&rows.some(r=>r.id===g.url));
     data={...data,archive:rows,archiveUser:user,archiveTimes:latest?archiveTimes(latest,user):[]};persist();
     text('plSyncStatus','Получено завершённых рейтинговых Rapid: '+rows.length+'.');
-  }catch(e){if(sync===a)text('plSyncStatus',e.message+' Можно использовать ручные отметки.')}
+  }catch(e){if(sync===a)text('plSyncStatus',e.message+' Попробуй загрузить архив позже.')}
   finally{if(sync===a){sync=null;renderLog()}}
 }
 $('plOpening').onchange=()=>{
@@ -198,18 +232,16 @@ $('plOpening').onchange=()=>{
   if(key.startsWith('g')&&openings[+key.slice(1)])$('plColor').value=openings[+key.slice(1)].side;
 };
 $('plStart').onclick=()=>start();
+$('plRetry').onclick=rejectCoach;$('plAccept').onclick=acceptCoach;
 $('plPause').onclick=()=>match?.paused?resume():pause();
 $('plHint').onclick=requestHint;
 $('plResign').onclick=()=>{if(live())finish(win(other(match.player)),'Сдача')};
 $('plDraw').onclick=()=>{if(live())finish(null,'Тренировка завершена без результата.')};
 $('plReview').onclick=()=>openReview(match?.pgn);
 $('plCopy').onclick=async()=>{if(!match?.pgn)return;try{await navigator.clipboard.writeText(match.pgn);say('PGN скопирован.')}catch{say('Не удалось скопировать. Открой разбор: PGN находится в разделе импорта.')}};
-$('plPromo').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=promotion;closePromo();if(p)makeMove(p.from+p.to+b.value)});
+$('plPromo').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=promotion;closePromo();if(p)propose(p.from+p.to+b.value)});
 $('plPromoCancel').onclick=()=>{closePromo();controls()};$('plPromo').addEventListener('cancel',()=>{promotion=null;controls()});
-$('plSource').onchange=()=>{const source=$('plSource').value;cancelSync();data={...data,source};persist()};
 $('plUser').onchange=()=>{cancelSync();renderLog()};
-$('plManual').querySelectorAll('button[data-result]').forEach(b=>b.onclick=()=>{data={...data,manual:[{at:Date.now(),outcome:b.dataset.result,source:'manual'},...data.manual].slice(0,100)};persist()});
-$('plUndoLog').onclick=()=>{data={...data,manual:data.manual.slice(1)};persist()};
 $('plSync').onclick=syncArchive;$('plSyncStop').onclick=cancelSync;
 $('plWarm').onclick=()=>root.querySelector('[data-tab="training"]').click();
 $('plCalm').onclick=()=>{if(live()){pause('Партия на паузе. Заверши её, чтобы начать новую спокойную тренировку.');$('plSetup').open=true;setupMessage('Сначала заверши текущую партию.');return}$('plLevel').value='starter';$('plTime').value='none';$('plMode').value='teach';$('plOpening').value='start';$('plFen').classList.add('hidden');$('plSetup').open=true;setupMessage('Выбран спокойный режим. Нажми «Начать новую партию».');$('plSetup').scrollIntoView({block:'nearest'})};

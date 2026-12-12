@@ -103,7 +103,22 @@ export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
       }
       case 'mate':{
         const tail=mateProof(g,c,2*remaining-2,memo);
-        result=tail!==null?pass('Форсированный мат: любая легальная защита проигрывает в заданном числе ходов.',[uci,...tail]):fail('После этого хода есть защита или недостаточно ходов для гарантированного мата.');break;
+        if(tail!==null){result=pass('Форсированный мат: любая легальная защита проигрывает в заданном числе ходов.',[uci,...tail]);break}
+        if(g.isStalemate()){result=fail('Получился пат: у короля нет легальных ходов, но шаха нет.');break}
+        if(remaining===1&&!g.isCheck()){result=fail('Ход не даёт шах — значит, это не мат. Найди шах, от которого нельзя защититься.');break}
+        const replies=g.moves({verbose:true});
+        let refutation=null;
+        if(remaining===1)refutation=replies[0];
+        else for(const reply of replies){
+          make(g,reply);let proof;
+          try{proof=mateProof(g,c,2*remaining-3,memo)}finally{g.undo()}
+          if(proof===null){refutation=reply;break}
+        }
+        if(refutation){
+          const why=remaining===1?(refutation.piece==='k'?'Король может уйти или взять атакующую фигуру.':refutation.captured?'Соперник может взять фигуру, которая даёт шах.':'Соперник может закрыть линию шаха.'):'После этой защиты мат за оставшееся число ходов не гарантирован.';
+          result={...fail('Ответ соперника: '+refutation.san+'. '+why),line:[uci,moveUci(refutation)]};
+        }else result=fail('Мат в заданное число ходов не гарантирован.');
+        break;
       }
       case 'preventMate':
       case 'backRank':{
