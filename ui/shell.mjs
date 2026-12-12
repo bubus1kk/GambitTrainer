@@ -2,6 +2,7 @@ import {KEY,read,validRoute,group,TITLES,LEARNING,FOCUS} from './model.mjs';
 import {createMotion} from './motion.mjs?v=903';
 import {TASKS} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
+import {readGenerated,totals} from '../tactics/generated-progress.mjs';
 import {read as readTraining,stats} from '../training/model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
 let storage=null;try{storage=localStorage}catch{}
@@ -17,7 +18,7 @@ function apply(){
 }
 function home(){
  const old=readProgress(storage),s=readTraining(storage),rows=Object.values(stats(TASKS,s,old,Date.now()));
- text('uiSolved',rows.reduce((n,x)=>n+x.solved,0)+'/'+TASKS.length);
+ text('uiSolved',rows.reduce((n,x)=>n+x.solved,0)+totals(readGenerated(storage)).solved);
  text('uiDue',rows.reduce((n,x)=>n+x.due,0));text('uiSessions',s.sessions.length);
  text('uiContinueTitle',TITLES[prefs.lesson]);
  text('uiContinueText',prefs.lesson==='train'?($('gName').textContent||'12 гамбитов'):'Последний раздел');
@@ -52,6 +53,7 @@ root.addEventListener('gambit:training-lock',e=>{root.dataset.warmLock=e.detail.
 root.addEventListener('click',e=>{
  const b=e.target.closest('button[data-route]');if(!b||!root.contains(b))return;
  const t=b.dataset.route;
+ if(t==='practiceMate'||t==='practiceFork'){root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:t==='practiceMate'?'mate':'fork'}}));navigate('tactics');return}
  if(t==='collection'){navigate('review');$('rvCollection').scrollIntoView({block:'start'});return}
  navigate(t);
 });
