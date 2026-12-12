@@ -1,7 +1,8 @@
 import {CATEGORIES,TASKS} from './data.mjs';
 import {positionMap,moveUci} from '../engine/position.mjs';
 import {KEY,readProgress,record,needsReview} from './progress.mjs';
-import {GENERATED_KEY,readGenerated,generatedEvent,totals} from './generated-progress.mjs';
+import {GENERATED_KEY,readGenerated,generatedEvent,totals} from './generated-progress.mjs?v=920';
+import {difficulty,modeFor,setMode,recordOutcome,requestedLevel,chooseCategory as choosePracticeCategory} from './difficulty.mjs?v=920';
 
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id),board=$('taBoard');
 const files='abcdefgh',levels={1:'Лёгкая',2:'Средняя',3:'Трудная'},names={P:'пешка',N:'конь',B:'слон',R:'ладья',Q:'ферзь',K:'король'};
@@ -9,16 +10,20 @@ const categoryName=id=>CATEGORIES.find(c=>c[0]===id)?.[1]||id;
 let Chess,art,task,game,player='w',active=false,loading=null,selected='',last=[],remaining=1,solution=null,initialSolutions=null,assisted=false,mistake=false,done=false,moving=false,serial=0,worker=null,workerTimer=null,pendingPromotion=null,mark=null,variants=null,preview=null,storage=null,restartOnResume=false,trainingLock=false,requested=null;
 try{storage=localStorage}catch{}
 let progress=readProgress(storage),generated=readGenerated(storage),continuous=true,autoTimer=null,generating=false,categoryRequest=null;
-$('taLevel').value='1';
+let attempt=null;
+$('taLevel').value=modeFor(generated,'all');
+function closeAttempt(outcome){if(!attempt||attempt.settled)return;attempt.settled=true;generated=recordOutcome(generated,attempt.category,attempt.level,outcome,attempt.adaptive);saveGenerated()}
+function abandonAttempt(){if(attempt&&!attempt.settled)closeAttempt(attempt.mistake?'error':attempt.assisted?'assisted':'skip');attempt=null}
+function difficultyUI(){const a=$('taLevel');a.querySelector('[value=adaptive]').disabled=!continuous;a.querySelector('[value=all]').hidden=continuous;if(continuous&&a.value==='all')a.value=modeFor(generated,$('taCategory').value);if(!continuous&&a.value==='adaptive')a.value='all';$('taDifficultyStatus').textContent=continuous&&a.value==='adaptive'?(task?.generated?'Адаптивно: '+levels[difficulty(generated,task.category).level]+' · '+difficulty(generated,task.category).clean+'/5 чистых · '+difficulty(generated,task.category).errors+'/2 с ошибками':'Начальный уровень подбирается для каждой категории.'):' ';}
 function saveGenerated(){try{storage.setItem(GENERATED_KEY,JSON.stringify(generated))}catch{storage=null}}
 function stopAuto(){clearTimeout(autoTimer);autoTimer=null;$('taHold').classList.add('hidden')}
-function modeUI(){$('taContinuous').checked=continuous;$('uiTacticPicker').classList.toggle('hidden',continuous||trainingLock);$('taReview').disabled=continuous||trainingLock;$('taHold').classList.add('hidden')}
+function modeUI(){difficultyUI();$('taContinuous').checked=continuous;$('uiTacticPicker').classList.toggle('hidden',continuous||trainingLock);$('taReview').disabled=continuous||trainingLock;$('taHold').classList.add('hidden')}
 function message(text,type=''){
   $('taState').textContent=text;$('taState').className='feedback'+(type?' '+type:'');
 }
 function store(kind,pure=false){
   if(!task)return;
-  if(task.generated){generated=generatedEvent(generated,task.category,kind,pure);saveGenerated();summary();return}
+  if(task.generated){if(!attempt||attempt.settled)return;if(kind==='wrong')attempt.mistake=true;if(kind==='hint')attempt.assisted=true;generated=generatedEvent(generated,task.category,kind,pure&&!attempt.mistake&&!attempt.assisted);if(kind==='solved')closeAttempt(attempt.mistake?'error':attempt.assisted?'assisted':'clean');saveGenerated();summary();difficultyUI();return}
   progress=record(progress,task.id,kind,pure);
   try{storage.setItem(KEY,JSON.stringify(progress))}catch{storage=null}
   summary();
@@ -28,7 +33,7 @@ function summary(){
   const solved=TASKS.filter(t=>progress[t.id]?.solved).length,pure=TASKS.filter(t=>progress[t.id]?.pure).length;
   const extra=totals(generated);$('taTotal').textContent=solved+extra.solved;$('taPure').textContent=pure+extra.pure;
   $('taStorage').textContent=storage?'Прогресс тактики хранится отдельно в этом браузере.':'Локальное хранилище недоступно: прогресс только на время сеанса.';
-  if(task?.generated){const p=generated.counts[task.category]||{};$('taProgress').textContent='В категории решено: '+(p.solved||0)+' · ошибок: '+(p.wrong||0)}else if(task){const p=progress[task.id]||{};$('taProgress').textContent='Попытки: '+(p.attempts||0)+' · ошибки: '+(p.wrong||0)+(p.solved?' · решено':'')+(p.review?' · на повторение':'')}else $('taProgress').textContent='';
+  if(task?.generated){const p=generated.counts[task.category]||{},r=generated.byLevel?.[task.category]?.[task.level]||{};$('taProgress').textContent='В категории решено: '+(p.solved||0)+' · на этом уровне чистых: '+(r.clean||0)}else if(task){const p=progress[task.id]||{};$('taProgress').textContent='Попытки: '+(p.attempts||0)+' · ошибки: '+(p.wrong||0)+(p.solved?' · решено':'')+(p.review?' · на повторение':'')}else $('taProgress').textContent='';
 }
 function filtered(){
   return TASKS.filter(t=>($('taCategory').value==='all'||t.category===$('taCategory').value)&&($('taLevel').value==='all'||String(t.level)===$('taLevel').value)&&(!$('taReview').checked||needsReview(progress,t.id)));
@@ -55,7 +60,8 @@ function resetVariants(){
   $('taBack').disabled=true;$('taForward').disabled=true;$('taReturn').disabled=true;
 }
 function start(t,prepared=null){
-  stopSession();restartOnResume=false;task=t;game=t?new Chess(t.fen):null;player=game?.turn()||'w';selected='';last=[];remaining=t?.goal.moves||1;solution=null;initialSolutions=null;assisted=false;mistake=false;done=false;mark=null;resetVariants();
+  if(!t?.generated)abandonAttempt();
+  stopSession();restartOnResume=false;task=t;game=t?new Chess(t.fen):null;player=game?.turn()||'w';selected='';last=[];remaining=t?.goal.moves||1;solution=null;initialSolutions=null;assisted=!!(t?.generated&&attempt?.assisted);mistake=!!(t?.generated&&attempt?.mistake);done=false;mark=null;resetVariants();
   if(!t){$('taName').textContent='Нет задач';$('taPrompt').textContent='По этому фильтру задач не осталось.';$('taContext').textContent='';$('taExplain').textContent='Измени категорию, уровень или отключи фильтр повторения.';$('taTurn').textContent='';$('taCounter').textContent='';$('taHistory').textContent='';board.replaceChildren();message('');summary();controls();return}
   $('taSelect').value=t.id;$('taName').textContent=categoryName(t.category)+' · '+levels[t.level];$('taPrompt').textContent=t.prompt;
   $('taContext').textContent=t.category==='threat'?'Нажми на свою фигуру. Ход делать не нужно.':'Выбери свою фигуру и поле назначения.';
@@ -63,30 +69,33 @@ function start(t,prepared=null){
 }
 function nextGenerated(){
   if(!active||!Chess||trainingLock)return;
-  stopSession();continuous=true;modeUI();generating=true;task=null;game=null;solution=null;done=false;resetVariants();
+  abandonAttempt();stopSession();continuous=true;modeUI();generating=true;task=null;game=null;solution=null;done=false;resetVariants();
   board.replaceChildren();$('taPrompt').textContent='Подбираю новую позицию…';$('taName').textContent='Непрерывная практика';$('taCounter').textContent='';$('taExplain').textContent='Проверяю легальность и решение.';message('Генерация…');controls();
+  const category=choosePracticeCategory(CATEGORIES,$('taCategory').value),mode=$('taLevel').value,level=requestedLevel(generated,category,mode);
+  $('taDifficultyStatus').textContent=categoryName(category)+' · '+levels[level];
   const id=serial,failed=msg=>{if(id!==serial)return;stopWorker();generating=false;message(msg,'bad');$('taExplain').textContent='Нажми «Следующая задача» для повторной попытки.';controls()};
   try{
-    const w=new Worker(new URL('./worker.mjs?v=910',import.meta.url),{type:'module'});worker=w;
+    const w=new Worker(new URL('./worker.mjs?v=920',import.meta.url),{type:'module'});worker=w;
     w.onerror=e=>{e.preventDefault?.();failed('Не удалось запустить генератор.')};
     w.onmessage=e=>{
       if(id!==serial||worker!==w||e.data.id!==id)return;
       if(e.data.error||!e.data.task||!e.data.result?.valid?.length){failed(e.data.error||'Нет проверенной позиции.');return}
       generated={...generated,recent:[...generated.recent,e.data.task.fen].slice(-32)};saveGenerated();
-      start(e.data.task,e.data.result);
+      attempt={category:e.data.task.category,level:e.data.task.level,adaptive:mode==='adaptive',mistake:false,assisted:false,settled:false};
+      start(e.data.task,e.data.result);difficultyUI();
     };
     workerTimer=setTimeout(()=>failed('Подбор занял слишком много времени. Измени уровень или повтори.'),30000);
-    w.postMessage({id,generate:{category:$('taCategory').value,level:$('taLevel').value,recent:generated.recent}});
+    w.postMessage({id,generate:{category,level:String(level),attempts:level===3&&category!=='mate'?100:50,recent:generated.recent}});
   }catch(e){failed(e.message)}
 }
-function chooseCategory(){if(!categoryRequest||!Chess||!active)return false;const c=categoryRequest;categoryRequest=null;continuous=true;$('taCategory').value=c;$('taLevel').value='1';$('taReview').checked=false;modeUI();nextGenerated();return true}
+function chooseCategory(){if(!categoryRequest||!Chess||!active)return false;const c=categoryRequest;categoryRequest=null;continuous=true;$('taCategory').value=c;$('taLevel').value=modeFor(generated,c);$('taReview').checked=false;modeUI();nextGenerated();return true}
 function compute(){
   stopWorker();solution=null;controls();
   if(!active||document.hidden)return;
   const id=serial,fen=game.fen();
   const failed=msg=>{if(id!==serial)return;stopWorker();message(msg,'bad');$('taExplain').textContent='Нажми «Заново», чтобы повторить проверку. Результат не засчитывается.';controls()};
   try{
-    const w=new Worker(new URL('./worker.mjs?v=910',import.meta.url),{type:'module'});worker=w;
+    const w=new Worker(new URL('./worker.mjs?v=920',import.meta.url),{type:'module'});worker=w;
     w.onerror=e=>{e.preventDefault?.();failed('Не удалось запустить проверку задачи.')};
     w.onmessageerror=()=>failed('Ошибка сообщения от проверяющего модуля.');
     w.onmessage=e=>{
@@ -228,6 +237,7 @@ async function submit(key){
 }
 function openRequested(){
   if(!requested||!Chess||!active)return false;
+  abandonAttempt();
   categoryRequest=null;
   const id=requested;requested=null;continuous=false;modeUI();
   $('taCategory').value='all';$('taLevel').value='all';$('taReview').checked=false;rebuild(id);return true;
@@ -239,8 +249,10 @@ async function activate(detail){
   try{await loading;if(active&&!openRequested()&&!chooseCategory()&&!task){if(continuous)nextGenerated();else rebuild('defense-1')}}catch{if(active)message('Не удалось загрузить шахматные правила.','bad')}
 }
 for(const [id,title] of CATEGORIES){const o=document.createElement('option');o.value=id;o.textContent=title;$('taCategory').append(o)}
-for(const id of ['taCategory','taLevel','taReview'])$(id).onchange=()=>{if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
-$('taContinuous').onchange=()=>{continuous=$('taContinuous').checked;modeUI();if(Chess){if(continuous)nextGenerated();else rebuild()}};
+$('taCategory').onchange=()=>{if(continuous)$('taLevel').value=modeFor(generated,$('taCategory').value);if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
+$('taLevel').onchange=()=>{if(continuous){generated=setMode(generated,$('taCategory').value,$('taLevel').value);saveGenerated()}if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
+$('taReview').onchange=()=>{if(Chess&&!continuous)rebuild(task?.id)};
+$('taContinuous').onchange=()=>{continuous=$('taContinuous').checked;if(continuous)$('taLevel').value=modeFor(generated,$('taCategory').value);else $('taLevel').value='all';modeUI();if(Chess){if(continuous)nextGenerated();else rebuild()}};
 $('taHold').onclick=stopAuto;
 $('taSelect').onchange=()=>start(TASKS.find(t=>t.id===$('taSelect').value));
 $('taReset').onclick=()=>start(task);
@@ -254,7 +266,7 @@ root.addEventListener('gambit:practice-category',e=>{categoryRequest=e.detail.ca
 root.addEventListener('gambit:training-request',e=>{if(!TASKS.some(t=>t.id===e.detail.id))return;requested=e.detail.id;trainingLock=!!e.detail.lock;openRequested();controls()});
 root.addEventListener('gambit:training-lock',e=>{trainingLock=!!e.detail.lock;if(!trainingLock)requested=null;modeUI();controls()});
 root.addEventListener('gambit:tab',e=>{if(e.detail.tab==='tactics')activate(e.detail);else if(active){const interrupted=!!task&&!done&&((moving&&!preview)||game?.turn()!==player);active=false;stopSession();preview=null;previewControls();if(interrupted){restartOnResume=true;solution=null}}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stopWorker();if(!solution&&!done){message('Проверка приостановлена.');controls()}}else if(active&&!task&&continuous)nextGenerated();else if(active&&task&&!solution&&!done)compute()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stopAuto();stopWorker();if(!solution&&!done){message('Проверка приостановлена.');controls()}}else if(active&&!task&&continuous)nextGenerated();else if(active&&task&&!solution&&!done)compute()});
 window.addEventListener('pagehide',stopWorker);
 summary();controls();
 

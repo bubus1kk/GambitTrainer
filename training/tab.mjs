@@ -1,6 +1,6 @@
 import {TASKS,CATEGORIES} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
-import {readGenerated,totals} from '../tactics/generated-progress.mjs';
+import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=920';
 import {read as readPersonal} from '../review/collection.mjs';
 import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily} from './model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
