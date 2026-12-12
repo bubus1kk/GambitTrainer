@@ -1,0 +1,1 @@
+Lucide 0.456.0, https://github.com/lucide-icons/lucide/tree/0.456.0/icons . SVG geometry from upstream. See LICENSE. Inline paths in index.html; target icon used for launcher. No external runtime CDN.

@@ -250,3 +250,12 @@ body{margin:0;background:var(--bg);color:var(--ink)}
  #gambit2 #gReview input:not([type=checkbox]),#gambit2 #gReview textarea{padding:8px;margin:3px 0 6px}
 }
 @media(max-width:360px){#gambit2 .ui-continue{grid-template-columns:minmax(0,1fr) 100px}#gambit2 .buttons button{flex-basis:82px;font-size:12px}#gambit2 #gReview .rv-board-zone .buttons button{font-size:12px}#gambit2 .pl-settings{gap:6px}#gambit2 .pl-settings label{font-size:11px}}
+
+#gambit2 details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+#gambit2 details>summary::-webkit-details-marker{display:none}
+#gambit2 details>summary svg.lucide{width:16px;height:16px;flex:none;color:var(--mut)}
+#gambit2 details[open]>summary svg.lucide{transform:rotate(180deg)}
+#gambit2 .buttons button:has(>svg){display:flex;align-items:center;justify-content:center;gap:5px}
+@media(max-width:849px){#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:column;gap:2px}}
+
+#gambit2[data-storage-failed=true]>.storage{display:block!important}

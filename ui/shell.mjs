@@ -18,7 +18,7 @@ function home(){
  text('uiSolved',rows.reduce((n,x)=>n+x.solved,0)+'/'+TASKS.length);
  text('uiDue',rows.reduce((n,x)=>n+x.due,0));text('uiSessions',s.sessions.length);
  text('uiContinueTitle',TITLES[prefs.lesson]);
- text('uiContinueText',prefs.lesson==='train'?($('gName').textContent||'12 гамбитов'):'Вернись к последнему учебному разделу.');
+ text('uiContinueText',prefs.lesson==='train'?($('gName').textContent||'12 гамбитов'):'Последний раздел');
  text('uiWarmStart',s.active?'Продолжить разминку':'Начать разминку');
 }
 function navigate(t){
@@ -31,8 +31,9 @@ function navigate(t){
 function update(t){
  const changed=route!==t;route=t;
  const target='g'+t[0].toUpperCase()+t.slice(1);
- for(const section of root.querySelectorAll(':scope > section[id]')){const show=section.id===target;section.classList.toggle('hidden',!show);section.hidden=!show;}
+ for(const section of Array.from(root.children).filter(el=>el.tagName==='SECTION'&&el.id)){const show=section.id===target;section.classList.toggle('hidden',!show);}
  if(changed&&t==='play')$('uiAntiTilt').open=false;
+ if(t==='home')root.dataset.homeVisible='true';
  prefs.last=t;if(LEARNING.includes(t))prefs.lesson=t;save();
  root.dataset.route=t;
  text('uiLocation',TITLES[t]);
