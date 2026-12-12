@@ -32,6 +32,6 @@ export function assess({fen,u,before,after,color}){
  if(loss!==null&&!forced)reason+=' Потеря оценки: около '+(loss/100).toFixed(1)+' пешки.';
  const best=before?.best&&before.best!==u?before.best:null;
  const alternative=best?pvSan(Chess,fen,[best]):'';
- if(alternative)reason+=' Вместо этого рассмотри '+alternative+'.'.replace('рассмотри','рассмотри');
+ if(alternative)reason+=' Вместо этого рассмотри '+alternative+'.';
  return {severity,reason,u,best,reply,loss,alternative,risk,symbol:severity==='Зевок'?'??':severity==='Ошибка'?'?':'?!'};
 }

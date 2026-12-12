@@ -14,7 +14,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     const solved=()=>page.locator('#taBoard[data-state="solved"]').waitFor({timeout:35000});
     const click=async s=>page.locator('#taBoard [data-pos="'+s+'"]').click();
     const move=async u=>{await click(u.slice(0,2));await click(u.slice(2,4))};
-    const choose=async(c,id)=>{await page.locator('#uiTacticFilters').evaluate(el=>el.open=true);await page.locator('#uiTacticPicker').evaluate(el=>el.open=true);await page.locator('#taCategory').selectOption(c);await page.locator('#taSelect').selectOption(id);await ready()};
+    const choose=async(c,id)=>{await page.locator('#uiTacticFilters').evaluate(el=>el.open=true);await page.locator('#uiTacticPicker').evaluate(el=>el.open=true);await page.locator('#taCategory').selectOption(c);await page.locator('#taLevel').selectOption('all');await page.locator('#taSelect').selectOption(id);await ready()};
     await ready();await page.locator('#uiTacticFilters').evaluate(el=>el.open=true);await page.locator('#taContinuous').uncheck();await ready();assert.equal(await page.locator('#taBoard .sq').count(),64);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await choose('safeCapture','safe-1');await move('e2e5');
