@@ -1,6 +1,6 @@
 #gambit2 #gReview{grid-column:1/-1;min-width:0}
 #gambit2 #gTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
-#gambit2 #gReview input:not([type=checkbox]),#gambit2 #gReview textarea{width:100%;max-width:100%;background:#121714;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;min-height:44px;margin:4px 0 8px}
+#gambit2 #gReview input:not([type=checkbox]),#gambit2 #gReview textarea{width:100%;max-width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;min-height:44px;margin:4px 0 8px}
 #gambit2 #gReview input[type=range]{padding:0;accent-color:var(--accent)}
 #gambit2 #rvImport{margin:12px 0}
 #gambit2 .rv-layout{display:grid;gap:12px}
@@ -9,16 +9,16 @@
 #gambit2 #rvWhite{position:absolute;bottom:0;left:0;right:0;height:50%;background:#f4f3e9;transition:height .25s ease}
 #gambit2 #rvProgress{width:100%;accent-color:var(--accent)}
 #gambit2 #rvMoves{max-height:140px;overflow:auto;display:flex;flex-wrap:wrap;gap:3px}
-#gambit2 #rvMoves button{padding:5px 8px;border:1px solid var(--line);background:#202820;color:var(--ink);border-radius:6px;min-height:32px}
-#gambit2 #rvMoves button.on{background:var(--accent);color:#24321b}
-#gambit2 .rv-graph{margin:12px 0;background:#1d251e;border:1px solid var(--line);border-radius:12px;padding:12px}
+#gambit2 #rvMoves button{padding:5px 8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:32px}
+#gambit2 #rvMoves button.on{background:var(--accent);color:var(--on-accent)}
+#gambit2 .rv-graph{margin:12px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
 #gambit2 .rv-graph h3{margin:0 0 9px;font-size:17px}
 #gambit2 #rvChart svg{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
 #gambit2 .rv-item{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}
 #gambit2 .rv-item div{min-width:0;flex:1;overflow-wrap:anywhere}
-#gambit2 .rv-item button{background:#28382a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;min-height:44px}
-#gambit2 .rv-bad{color:#ffb7a7}
+#gambit2 .rv-item button{background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;min-height:44px}
+#gambit2 .rv-bad{color:var(--error)}
 #gambit2 #rvDrillBoard{max-width:450px;margin:auto}
-#gambit2 #rvPromotion{background:#202820;color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:95vw}
-@media(min-width:850px){#gambit2 .rv-layout{grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:24px;align-items:start}#gambit2 .rv-board-zone{max-width:650px;width:100%;justify-self:center}#gambit2 .rv-panel{background:#1d251e;border:1px solid var(--line);padding:19px;border-radius:16px}}
+#gambit2 #rvPromotion{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:95vw}
+@media(min-width:850px){#gambit2 .rv-layout{grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:24px;align-items:start}#gambit2 .rv-board-zone{max-width:650px;width:100%;justify-self:center}#gambit2 .rv-panel{background:var(--surface);border:1px solid var(--line);padding:19px;border-radius:16px}}
 @media(max-width:849px){#gambit2 #gTabs button{font-size:10px}#gambit2 .rv-board-zone .buttons button{padding:6px 3px}}
