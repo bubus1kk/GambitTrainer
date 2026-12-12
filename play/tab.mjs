@@ -1,8 +1,8 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {UciEngine} from '../engine/uci.mjs';
 import {positionMap,moveUci,pvSan} from '../engine/position.mjs';
-import {drawBoard,arrow} from '../review/board.mjs';
-import {assess} from './coach.mjs';
+import {drawBoard,arrow} from '../review/board.mjs?v=910';
+import {assess} from './coach.mjs?v=910';
 import {recentGames,normalizeUser} from '../review/chesscom.mjs';
 import {LEVELS,TIMES,other,win,play,startingPosition,createClock,startClock,remaining,pauseClock,completeClock,resultOf,flagResult,chooseMove,completedPgn,outcome,acceleration,lossStreak,archiveOutcomes,archiveTimes} from './model.mjs';
 import {KEY,read} from './storage.mjs';
@@ -52,7 +52,7 @@ function render(){
   if(!match||!art)return;
   const m=match;
   drawBoard(board,m.game,art,{black:m.player==='b',selected,last:m.last,best:m.mode==='teach'?hint:null,onTap:tap});
-  if(pendingCoach?.warning){const w=pendingCoach.warning;arrow(board,w.u,m.player==='b','coach-bad');if(w.best)arrow(board,w.best,m.player==='b','coach-good');text('plWarnTitle',w.severity);text('plWarnReason',w.reason)}
+  if(pendingCoach?.warning){const w=pendingCoach.warning;arrow(board,w.u,m.player==='b','coach-bad');if(w.best)arrow(board,w.best,m.player==='b','coach-good');if(w.risk)board.querySelector('[data-pos="'+w.risk.square+'"]')?.classList.add('coach-danger-square');text('plWarnTitle',w.symbol+' '+w.severity);text('plWarnReason',w.reason)}
   text('plMoves',m.game.history().join(' ')||'Ходов после стартовой позиции нет.');
   text('plMeLabel','Ты · '+(m.player==='w'?'белые':'чёрные'));
   text('plOppLabel','Stockfish · '+(m.player==='w'?'чёрные':'белые'));

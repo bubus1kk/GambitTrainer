@@ -29,3 +29,16 @@ test('coach identifies a hanging queen and recommends alternative without forcin
  const w=assess({fen,u,color:'w',before:{best:'d2d8',info:{kind:'cp',value:400}},after:{best:'d8d4',info:{kind:'cp',value:-500,pv:['d8d4']}}});
  assert.equal(w.severity,'Зевок');assert.equal(w.best,'d2d8');assert.match(w.reason,/ферзя/);assert.equal(assess({fen,u,color:'w',before:{info:{kind:'cp',value:50}},after:{info:{kind:'cp',value:10}}}),null);
 });
+
+test('mate wrong answer gives concrete defense or missing check',async()=>{
+ const {solve}=await import('../tactics/rules.mjs');
+ const t=TASKS.find(x=>x.id==='mate-1b'),r=solve(t);
+ assert.ok(Object.values(r.answers).some(x=>!x.ok&&/не даёт шах/.test(x.reason)));
+ assert.ok(Object.values(r.answers).some(x=>!x.ok&&x.line?.length===2&&/Ответ соперника/.test(x.reason)));
+});
+test('generate a verified mate in two and a verified mate in three',()=>{
+ for(const level of ['2','3']){
+  const {task,result}=generate({category:'mate',level,random:rng(19+Number(level)),attempts:20});
+  assert.equal(task.goal.moves,+level);assert.ok(result.valid.every(x=>x.line.length===2*Number(level)-1));
+ }
+});

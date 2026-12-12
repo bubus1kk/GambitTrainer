@@ -67,7 +67,8 @@ function renderDashboard(){
     if(r.weak)heading.classList.add('tr-weak');
     const rate=r.recent.length?r.clean+'/'+r.recent.length+' чистых':'нет новых попыток';
     details.append(heading,element('div','Решено '+r.solved+'/'+r.total+' · ошибок '+r.wrong+' · к повторению '+r.due,'mut'),element('div',rate+' · уровень: '+levelNames[r.targetLevel]+(r.weak?' · слабая сторона':r.recent.length<3?' · мало данных':''),'mut'));
-    const btn=element('button','Тренировать');btn.type='button';btn.onclick=()=>{const t=recommend(TASKS.filter(t=>t.category===id),state,legacy,now());if(t)openTask(t.id)};
+    const gen=generated.counts[id];if(gen?.solved||gen?.wrong)details.append(element('div','Новые позиции: '+(gen.solved||0)+' решено · '+(gen.wrong||0)+' ошибок','mut'));
+    const btn=element('button','Тренировать');btn.type='button';btn.onclick=()=>{root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:id}}));navigate('tactics')};
     row.append(details,btn);categories.append(row);
   }
   const graph=$('trChart');graph.replaceChildren();

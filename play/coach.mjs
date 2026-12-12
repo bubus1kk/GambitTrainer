@@ -1,6 +1,6 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {moveUci,pvSan} from '../engine/position.mjs';
-import {exchange} from '../tactics/rules.mjs';
+import {exchange} from '../tactics/rules.mjs?v=910';
 const names={p:'пешку',n:'коня',b:'слона',r:'ладью',q:'ферзя',k:'короля'};
 const make=(g,u)=>g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 const score=(r,color)=>{if(!r?.info)return null;const i=r.info;return (i.kind==='mate'?Math.sign(i.value)*10000:i.value)*(color==='w'?1:-1)};
@@ -25,7 +25,7 @@ export function assess({fen,u,before,after,color}){
  let reason;
  if(forced)reason='После этого хода у соперника появляется форсированный мат по оценке движка.';
  else if(risk)reason='Соперник может взять '+names[risk.piece]+' ходом '+risk.san+'. Локальный размен на '+risk.square+' даёт ему до '+risk.gain+' пешек по материалу.';
- else reason='Этот ход ухудшает позицию по сравнению с рекомендацией Stockfish. Проверь угрозы и ответ соперника.';
+ else {const replyMove=g.moves({verbose:true}).find(m=>moveUci(m)===after?.best);reason=replyMove?.captured?'В варианте движка соперник отвечает взятием ('+replyMove.san+'). Проследи дальнейший размен.':replyMove?.san.includes('+')?'В варианте движка соперник отвечает шахом '+replyMove.san+' и перехватывает инициативу.':'Оценка позиции ухудшается. Это позиционная оценка движка, а не доказанная потеря конкретной фигуры.'}
  const reply=after?.best||risk?.reply||null;
  const line=after?.info?.pv?.length?pvSan(Chess,g.fen(),after.info.pv,4):risk?.san||'';
  if(line)reason+=' Возможное продолжение: '+line+'.';
@@ -33,5 +33,5 @@ export function assess({fen,u,before,after,color}){
  const best=before?.best&&before.best!==u?before.best:null;
  const alternative=best?pvSan(Chess,fen,[best]):'';
  if(alternative)reason+=' Вместо этого рассмотри '+alternative+'.'.replace('рассмотри','рассмотри');
- return {severity,reason,u,best,reply,loss,alternative,risk};
+ return {severity,reason,u,best,reply,loss,alternative,risk,symbol:severity==='Зевок'?'??':severity==='Ошибка'?'?':'?!'};
 }

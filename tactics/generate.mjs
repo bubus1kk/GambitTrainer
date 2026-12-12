@@ -1,7 +1,7 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {legalFen,moveUci} from '../engine/position.mjs';
 import {TASKS} from './data.mjs';
-import {solve,hasInitialThreat,checkMove} from './rules.mjs';
+import {solve,hasInitialThreat,checkMove} from './rules.mjs?v=910';
 const FILES='abcdefgh',SQUARES=[...FILES].flatMap(f=>Array.from({length:8},(_,i)=>f+(i+1)));
 const pick=(a,r)=>a[Math.min(a.length-1,Math.floor(r()*a.length))];
 function transform(seed,flipFile,flipColor){
@@ -57,7 +57,7 @@ export function generate({category='all',level='all',recent=[],random=Math.rando
    if(!result.valid.length||!result.answers[t.example]?.ok)continue;
    if(t.category==='mate'&&t.goal.moves>1){
     // Reject positions with a shorter forced mate, not merely label them as harder.
-    if(solve({...t,goal:{moves:t.goal.moves-1}}).valid.length)continue;
+    const shorter={...t,goal:{moves:t.goal.moves-1}},memo=new Map();if(g.moves({verbose:true}).some(m=>checkMove(shorter,g,m,shorter.goal.moves,memo).ok))continue;
    }
    return {task:{...t,id:'generated:'+t.category+':'+t.fen},result};
   }catch{}
