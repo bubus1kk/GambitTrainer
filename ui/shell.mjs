@@ -4,7 +4,7 @@ import {readProgress} from '../tactics/progress.mjs';
 import {read as readTraining,stats} from '../training/model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
 let storage=null;try{storage=localStorage}catch{}
-let prefs=read(storage),route='train',popping=false,initialized=false;
+let prefs=read(storage),route='train';
 const small=matchMedia('(max-width:849px)'),system=matchMedia('(prefers-color-scheme:light)');
 function save(){try{storage.setItem(KEY,JSON.stringify(prefs))}catch{storage=null}}
 function text(id,v){$(id).textContent=v}
@@ -35,7 +35,6 @@ function update(t){
   if(b.dataset.primary===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  }
  apply();if(t==='home')home();
- if(initialized&&changed&&!popping){try{history.pushState({gambitRoute:t},'','#'+t)}catch{}}
  if(changed)window.scrollTo(0,0);
 }
 root.addEventListener('gambit:tab',e=>{if(validRoute(e.detail.tab))update(e.detail.tab)});
@@ -53,7 +52,6 @@ $('uiWarmStart').onclick=()=>{
  navigate('training');
  const resume=$('trResumeBar');(resume.classList.contains('hidden')?$('trStart'):$('trResume')).click();
 };
-window.addEventListener('popstate',e=>{popping=true;try{navigate(validRoute(e.state?.gambitRoute)?e.state.gambitRoute:'home')}finally{popping=false}});
 small.addEventListener?.('change',apply);system.addEventListener?.('change',themeColor);
 const dialog=$('uiSettingsDialog');
 function fill(){
@@ -91,5 +89,4 @@ apply();fill();
 for(const id of ['anBudget','rvBudget'])$(id).value=prefs.budget;
 const initial=prefs.resume?prefs.last:'home';
 root.dataset.ui='ready';navigate(initial);
-try{history.replaceState({gambitRoute:initial},'','#'+initial)}catch{}
-initialized=true;
+

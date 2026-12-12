@@ -22,7 +22,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await p.locator('#uiTacticFilters summary').click();assert.equal(await p.locator('#taCategory').isVisible(),true);await p.locator('#uiTacticFilters summary').click();
   await p.screenshot({path:'test-artifacts/'+name+'-tactics-mobile.png',fullPage:true});
   await p.locator('#uiBack').click();await route('learnHub');await primary('analysisHub');await tile('analysis');await p.locator('#anBoard .sq').first().waitFor();
-  await p.goBack();await route('analysisHub');
+  await p.locator('#uiBack').click();await route('analysisHub');
   await p.locator('#uiSettings').click();await p.locator('#uiTheme').selectOption('light');await p.locator('#uiBoardTheme').selectOption('slate');await p.locator('#uiMotion').uncheck();await p.locator('#uiFocus').uncheck();await p.locator('#uiResume').check();await p.locator('#uiBudget').selectOption('deep');await p.locator('#uiSettingsDone').click();
   assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()),'#f5f3ee');
   await tile('analysis');await p.locator('#anBoard .sq').first().waitFor();
