@@ -35,7 +35,7 @@ function update(t){
   if(b.dataset.primary===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  }
  apply();if(t==='home')home();
- if(initialized&&changed&&!popping){try{history.pushState({gambitRoute:t},'')}catch{}}
+ if(initialized&&changed&&!popping){try{history.pushState({gambitRoute:t},'','#'+t)}catch{}}
  if(changed)window.scrollTo(0,0);
 }
 root.addEventListener('gambit:tab',e=>{if(validRoute(e.detail.tab))update(e.detail.tab)});
@@ -91,5 +91,5 @@ apply();fill();
 for(const id of ['anBudget','rvBudget'])$(id).value=prefs.budget;
 const initial=prefs.resume?prefs.last:'home';
 root.dataset.ui='ready';navigate(initial);
-try{history.replaceState({gambitRoute:initial},'')}catch{}
+try{history.replaceState({gambitRoute:initial},'','#'+initial)}catch{}
 initialized=true;
