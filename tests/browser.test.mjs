@@ -1,0 +1,51 @@
+import { chromium, webkit } from 'playwright';
+import assert from 'node:assert/strict';
+const url='http://127.0.0.1:8765/';
+for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
+  const browser=await type.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(()=>localStorage.setItem('gambit-academy-v2',JSON.stringify({learn:{1:true},master:{1:true},best:5,idx:0,mode:'guide',ply:0,assisted:false})));
+    await page.goto(url);await page.locator('#gBoard .sq').first().waitFor();
+    assert.equal(await page.locator('#gLearn').textContent(),'1/12');
+    assert.equal(await page.locator('#gMaster').textContent(),'1/12');
+    const original=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
+    const tab=async t=>{await page.locator('#gTabs button[data-tab="'+t+'"]').click()};
+    await tab('analysis');await page.locator('#anBoard .sq').first().waitFor();
+    assert.equal(await page.locator('#anBoard .sq').count(),64);
+    assert.equal(await page.locator('#anBoard .sq').first().getAttribute('data-pos'),'a8');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    const click=async s=>page.locator('#anBoard [data-pos="'+s+'"]').click();
+    await click('e2');await click('e5');assert.match(await page.locator('#anFeedback').textContent(),/невозможен/);
+    await click('e4');await page.waitForFunction(()=>document.querySelector('#anHistory').textContent==='e4');
+    await page.locator('#anRun').click();
+    await page.waitForFunction(()=>document.querySelector('#anFeedback').textContent==='Анализ завершён.',{},{timeout:45000});
+    assert.match(await page.locator('#anBest').textContent(),/Лучший ход:/);
+    assert.equal(await page.locator('#anBoard .an-arrow').count(),1);
+    assert.match(await page.locator('#anPV').textContent(),/Продолжение: \S/);
+    console.log(name,'real Worker:',await page.locator('#anScore').textContent(),await page.locator('#anBest').textContent());
+    await page.locator('#anFlip').click();assert.equal(await page.locator('#anBoard .sq').first().getAttribute('data-pos'),'h1');
+    await page.locator('#anUndo').click();assert.equal(await page.locator('#anBoard .an-arrow').count(),0);
+    await page.locator('#anBudget').selectOption('deep');await page.locator('#anRun').click();await page.locator('#anStop').click();
+    assert.match(await page.locator('#anFeedback').textContent(),/остановлен/);
+    await page.locator('#gAnalysis details').first().locator('summary').click();
+    await page.locator('#anFen').fill('7k/P7/8/8/8/8/8/7K w - - 0 1');
+    await page.locator('#anLoadFen').click();await click('a7');await click('a8');
+    await page.locator('#anPromotion button[value=n]').click();
+    await page.waitForFunction(()=>document.querySelector('#anHistory').textContent.includes('=N'));
+    assert.match(await page.locator('#anState').textContent(),/Ничья/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),original);
+    // Verify legacy modules still open and retain their counts.
+    for(const t of ['train','catalog','theory','mates','forks','tips','quiz'])await tab(t);
+    await tab('train');assert.equal(await page.locator('#gSelect option').count(),12);
+    assert.equal(await page.locator('#mSelect option').count(),9);
+    assert.equal(await page.locator('#gLearn').textContent(),'1/12');
+    await page.locator('#gBoard [data-pos=d2]').click();await page.locator('#gBoard [data-pos=d4]').click();
+    assert.match(await page.locator('#gFeedback').textContent(),/Правильно/);
+    await page.setViewportSize({width:1440,height:900});await tab('analysis');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(errors,[]);
+    console.log(name,'rules, UI, storage and legacy smoke checks passed');
+  }finally{await browser.close()}
+}

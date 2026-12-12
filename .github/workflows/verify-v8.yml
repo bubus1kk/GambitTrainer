@@ -1,0 +1,43 @@
+name: Verify v8 engine
+on:
+  push:
+    branches: ['feature/v8-engine']
+    paths-ignore:
+      - 'vendor/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/v8-engine'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and verify pinned dependencies
+        run: bash scripts/vendor.sh
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          for f in engine/*.mjs tests/*.mjs; do node --check "$f"; done
+      - name: Unit tests
+        run: node --test tests/engine.test.mjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Browser integration tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gambit-http.log 2>&1 &
+          node tests/browser.test.mjs
+      - name: Commit verified static assets to feature branch only
+        run: |
+          git add vendor/
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Vendor verified chess.js and Stockfish Lite WASM"
+          git push origin HEAD:refs/heads/feature/v8-engine
