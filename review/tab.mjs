@@ -227,6 +227,7 @@ $('rvDrillShow').onclick=()=>{if(drill&&!drill.busy&&!drill.done){drill.best=dri
 $('rvDrillReset').onclick=()=>{if(drill)startDrill(drill.item)};$('rvDrillClose').onclick=()=>{stopDrill(true);controls()};
 $('rvPromotion').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=promotion;closePromotion();if(p)checkDrill(p.from+p.to+b.value)});
 $('rvPromoCancel').onclick=closePromotion;$('rvPromotion').addEventListener('cancel',()=>{promotion=null});
+root.addEventListener('gambit:review-pgn',e=>{if(typeof e.detail?.pgn!=='string')return;try{$('rvPgn').value=e.detail.pgn;load(e.detail.pgn);if(e.detail.user){$('rvUser').value=e.detail.user;black=mine()==='b';render()}}catch(err){importStatus(err.message);$('rvImport').open=true}});
 root.addEventListener('gambit:tab',e=>{if(e.detail.tab==='review'){active=true;art=e.detail;renderCollection();render();if(drill)drawDrill();controls()}else if(active){active=false;nav++;stopImport();stopAnalysis();stopDrill(true);engine.dispose();art.clearMotion($('rvBoard'));art.clearMotion($('rvDrillBoard'))}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stopImport();stopAnalysis('Анализ приостановлен при сворачивании. Нажми анализ для продолжения.');stopDrill(true);engine.dispose()}});
 window.addEventListener('pagehide',()=>{stopImport();stopAnalysis();stopDrill(true);engine.dispose()});
