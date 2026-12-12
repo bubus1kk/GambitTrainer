@@ -1,0 +1,27 @@
+#gambit2 #gTraining{grid-column:1/-1;min-width:0}
+#gambit2 #gTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#gambit2 #gTabs button{font-size:11px;min-width:0}
+#gambit2 .tr-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#gambit2 .tr-metrics>div,#gambit2 .tr-panel,#gambit2 #trWarmBar{background:#1d251e;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+#gambit2 .tr-metrics strong{display:block;font-size:23px;color:var(--accent)}
+#gambit2 .tr-panel{margin-bottom:12px}
+#gambit2 .tr-panel h3{margin:0 0 8px;font-size:17px}
+#gambit2 .tr-grid{display:grid;gap:12px}
+#gambit2 .tr-weight{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;align-items:center;font-size:12px;margin:9px 0}
+#gambit2 .tr-weight .track{grid-column:1/-1;height:5px}
+#gambit2 .tr-cat{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+#gambit2 .tr-cat button{min-height:44px;background:#28382a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+#gambit2 .tr-cat .mut{font-size:12px}
+#gambit2 .tr-weak{color:#ffb7a7}
+#gambit2 #trChart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end;min-height:130px}
+#gambit2 .tr-day{display:grid;gap:4px;align-items:end;text-align:center;font-size:9px;color:var(--mut)}
+#gambit2 .tr-day-bars{height:92px;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch}
+#gambit2 .tr-clean{background:#b6de81}
+#gambit2 .tr-other{background:#bc8150}
+#gambit2 .tr-day-bars>span{display:block;border-radius:2px;min-width:0}
+#gambit2 .tr-warm-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gambit2 #trClock{font-size:25px;font-variant-numeric:tabular-nums;color:var(--accent)}
+#gambit2 #trWarmBar{margin:10px 0}
+#gambit2 #trWarmProgress{width:100%;accent-color:var(--accent)}
+#gambit2 .tr-history-row{border-top:1px solid var(--line);padding:8px 0}
+@media(min-width:850px){#gambit2 .tr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#gambit2 .tr-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}#gambit2 #gTabs{grid-template-columns:repeat(6,minmax(0,1fr))}#gambit2 #trWarmBar .buttons{max-width:480px}}

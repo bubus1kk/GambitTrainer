@@ -1,0 +1,55 @@
+import {chromium,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
+  const b=await type.launch({headless:true});
+  try{
+    const page=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
+    page.on('pageerror',e=>errors.push(e.stack||e.message));
+    await page.goto('http://127.0.0.1:8765/');
+    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').click();
+    const ready=()=>page.locator('#taBoard[data-state="ready"]').waitFor({timeout:35000});
+    const solved=()=>page.locator('#taBoard[data-state="solved"]').waitFor({timeout:35000});
+    const move=async u=>{for(const p of [u.slice(0,2),u.slice(2,4)])await page.locator('#taBoard [data-pos="'+p+'"]').click()};
+    const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-training-v83')));
+    await page.locator('#gBoard .sq').first().waitFor();
+    const old=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
+    await tab('training');
+    assert.equal(await page.locator('#trCategories .tr-cat').count(),15);
+    assert.equal(await page.locator('#trDue').textContent(),'34');
+    assert.equal(await page.locator('#trAccuracy').textContent(),'Нет данных');
+    assert.deepEqual(await page.locator('#trWeights strong').allTextContents(),['30%','25%','20%','15%','10%']);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.locator('#trStart').click();await ready();
+    assert.equal(await page.locator('#taSelect').inputValue(),'defense-1');
+    assert.equal(await page.locator('#taNext').isDisabled(),true);
+    assert.equal(await page.locator('#taCategory').isDisabled(),true);
+    await move('d4d8');await solved();
+    let s=await state();assert.equal(s.active.items.length,1);assert.equal(s.active.items[0].outcome,'clean');assert.equal(s.cards['defense-1'].streak,1);
+    assert.match(await page.locator('#trWarmCount').textContent(),/Задач: 1/);
+    await page.locator('#trWarmNext').click();await ready();
+    assert.equal(await page.locator('#taSelect').inputValue(),'safe-1');
+    await page.locator('#taHint').click();
+    await page.locator('#trWarmNext').click();await ready();
+    s=await state();assert.equal(s.active.items.length,2);assert.equal(s.active.items[1].outcome,'skip');assert.equal(s.cards['safe-1'].dirty,true);
+    const current=s.active.current.id;assert.equal(current,'pin-1');
+    await page.locator('#trWarmPause').click();
+    assert.equal(await page.locator('#gTraining').isVisible(),true);assert.equal(await page.locator('#taCategory').isDisabled(),false);
+    s=await state();const elapsed=s.active.elapsedMs;
+    await page.reload();await tab('training');
+    assert.equal(await page.locator('#trStart').isDisabled(),true);
+    assert.equal((await state()).active.elapsedMs,elapsed);
+    await page.locator('#trResume').click();await ready();assert.equal(await page.locator('#taSelect').inputValue(),current);
+    await tab('review');assert.equal(await page.locator('#taNext').isDisabled(),false);
+    await tab('training');await page.locator('#trEnd').click();
+    s=await state();assert.equal(s.active,null);assert.equal(s.sessions.length,1);assert.equal(s.sessions[0].items.length,2);
+    assert.equal(await page.locator('#trSessions').textContent(),'1');
+    assert.match(await page.locator('#trHistory').textContent(),/пропущено 1/);
+    assert.equal(await page.locator('#trAccuracy').textContent(),'50% (2)');
+    assert.equal(await page.locator('#trChart .tr-day').count(),14);
+    await page.locator('#trPractice').click();await ready();assert.equal(await page.locator('#taSelect').inputValue(),'safe-1');
+    assert.equal(await page.locator('#taNext').isDisabled(),false);
+    await tab('training');await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),old);
+    assert.deepEqual(errors,[]);console.log(name,'adaptive dashboard, warmup, clean/skip, pause, reload, resume, history and legacy isolation passed');
+  }finally{await b.close()}
+}
