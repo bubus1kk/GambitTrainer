@@ -23,10 +23,16 @@ function home(){
 }
 function navigate(t){
  if(!validRoute(t))return;
- root.querySelector('#gTabs [data-tab="'+t+'"]')?.click();
+ const button=root.querySelector('#gTabs [data-tab="'+t+'"]');
+ button?.click();
+ // The event normally synchronizes state; enforce visibility even if a cached bridge omitted a hub.
+ if(route!==t||$('g'+t[0].toUpperCase()+t.slice(1))?.classList.contains('hidden'))update(t);
 }
 function update(t){
  const changed=route!==t;route=t;
+ const target='g'+t[0].toUpperCase()+t.slice(1);
+ for(const section of root.querySelectorAll(':scope > section[id]')){const show=section.id===target;section.classList.toggle('hidden',!show);section.hidden=!show;}
+ if(changed&&t==='play')$('uiAntiTilt').open=false;
  prefs.last=t;if(LEARNING.includes(t))prefs.lesson=t;save();
  root.dataset.route=t;
  text('uiLocation',TITLES[t]);
@@ -35,7 +41,7 @@ function update(t){
   if(b.dataset.primary===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  }
  apply();if(t==='home')home();
- if(changed)window.scrollTo(0,0);
+ if(changed){window.scrollTo(0,0);requestAnimationFrame(()=>{if(route===t)window.scrollTo(0,0)})}
 }
 root.addEventListener('gambit:tab',e=>{if(validRoute(e.detail.tab))update(e.detail.tab)});
 root.addEventListener('gambit:training-request',e=>{root.dataset.warmLock=e.detail.lock?'on':'off'});
@@ -63,10 +69,12 @@ $('uiSettingsClose').onclick=close;$('uiSettingsDone').onclick=close;
 for(const [id,key,checkbox] of [['uiTheme','theme'],['uiBoardTheme','board'],['uiMotion','motion',true],['uiFocus','focus',true],['uiResume','resume',true],['uiBudget','budget']]){
  $(id).onchange=()=>{prefs={...prefs,[key]:checkbox?$(id).checked:$(id).value};if(key==='budget')for(const el of [$('anBudget'),$('rvBudget')]){if(!el.disabled)el.value=prefs.budget}save();apply()};
 }
-const CACHE='gambit-ui-9.0.0';
+const CACHE='gambit-ui-9.0.1';
+// Check existing registrations only; offline installation remains opt-in.
+if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{});
 async function offlineStatus(){
  if(!('serviceWorker'in navigator)||!('caches'in window)){text('uiOfflineStatus','Этот браузер не поддерживает офлайн-кеш.');$('uiOffline').disabled=true;return}
- try{if(await caches.has(CACHE))text('uiOfflineStatus','Ресурсы сохранены. Офлайн-режим готов.');else text('uiOfflineStatus','Для первой загрузки нужен интернет.')}catch{text('uiOfflineStatus','Не удалось проверить кеш.')}
+ try{if(await caches.has(CACHE))text('uiOfflineStatus','Ресурсы сохранены. Офлайн-режим готов.');else text('uiOfflineStatus','Для первой загрузки или обновления нужен интернет.')}catch{text('uiOfflineStatus','Не удалось проверить кеш.')}
 }
 $('uiOffline').onclick=async()=>{
  if(!('serviceWorker'in navigator))return;
