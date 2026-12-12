@@ -49,7 +49,7 @@ function controls(){
   $('rvVarNext').disabled=!variant||variant.index>=variant.line.length;
   $('rvVarReturn').disabled=!variant;
   $('rvMistakes').disabled=!record||!mine()||!errorsOf(record,results,mine()).some(e=>e.best);
-  $('rvSaveOne').disabled=!record||!errorAt(ply)?.best;
+  $('rvSaveOne').disabled=!record||!!variant||!(errorAt(ply)||errorAt(ply+1))?.best;
   $('rvDrillShow').disabled=!drill||drill.busy;
   $('rvDrillReset').disabled=!drill;
 }
@@ -81,17 +81,17 @@ function renderErrors(){
 }
 function render({draw=true}={}){
   if(!record||!art)return;
-  const g=variant?.game||gameAt(record,ply),current=results[ply],previous=ply?record.moves[ply-1]:null;
+  const g=variant?.game||new Chess(record.fens[ply]),current=results[ply],previous=ply?record.moves[ply-1]:null;
   text('rvPlayers',record.white+' — '+record.black);
   text('rvTurn',(g.turn()==='w'?'Ход белых':'Ход чёрных')+' · '+record.result);
   text('rvPly',variant?'Вариант · '+variant.index+'/'+variant.line.length:'Позиция '+ply+'/'+record.moves.length+(previous?' · '+previous.san:''));
-  text('rvEval',label(current?.info));
+  text('rvEval',variant&&variant.index>0?'Вариант · оценка не рассчитана':label(current?.info));
   const mat=material(g);text('rvMaterial','Материал: белые '+mat.white+' · чёрные '+mat.black+' · баланс '+(mat.balance>0?'+':'')+mat.balance);
   const e=errorAt(ply),next=errorAt(ply+1);
-  text('rvVerdict',e?levels[e.level]+' предыдущего хода: −'+(e.loss/100).toFixed(2)+(e.mateLost?' · допущен форсированный мат':''):next?'Следующий ход партии: '+levels[next.level]:'');
+  text('rvVerdict',variant?'Просмотр линии из исходной позиции.':e?levels[e.level]+' предыдущего хода: −'+(e.loss/100).toFixed(2)+(e.mateLost?' · допущен форсированный мат':''):next?'Следующий ход партии: '+levels[next.level]:'');
   text('rvBest',current?.best?'Лучший ход: '+(pvSan(Chess,record.fens[ply],[current.best])||current.best):'Лучший ход пока не рассчитан.');
   text('rvPv',current?.info?.pv?.length?'Продолжение: '+pvSan(Chess,record.fens[ply],current.info.pv):'');
-  $('rvWhite').style.height=(current?.info?.kind==='terminal'?50:evaluation(current?.info).white)+'%';
+  $('rvWhite').style.height=((variant&&variant.index>0)||current?.info?.kind==='terminal'?50:evaluation(current?.info).white)+'%';
   $('rvSeek').value=ply;
   $('rvMoves').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.ply===ply));
   const done=results.filter(Boolean).length;$('rvProgress').max=results.length;$('rvProgress').value=done;
@@ -101,7 +101,7 @@ function render({draw=true}={}){
 }
 async function go(index){
   if(!record)return;
-  const old=ply,from=variant?null:gameAt(record,old),id=++nav;variant=null;ply=Math.min(record.moves.length,Math.max(0,Number(index)||0));
+  const old=ply,from=variant?null:new Chess(record.fens[old]),id=++nav;variant=null;ply=Math.min(record.moves.length,Math.max(0,Number(index)||0));
   render();
   if(from&&ply===old+1){const move=record.moves[old].uci;await art.playMotion($('rvBoard'),positionMap(from),[move.slice(0,4)]);if(id===nav&&active)render()}
 }
@@ -221,7 +221,7 @@ $('rvFirst').onclick=()=>go(0);$('rvPrev').onclick=()=>go(ply-1);$('rvNext').onc
 $('rvSeek').oninput=e=>go(+e.target.value);$('rvFlip').onclick=()=>{black=!black;nav++;render()};
 $('rvAnalyze').onclick=run;$('rvStop').onclick=()=>stopAnalysis();$('rvOnlyMine').onchange=renderErrors;
 $('rvMistakes').onclick=()=>{const color=mine();if(!color)return;for(const e of errorsOf(record,results,color))collection=saveError(collection,record,e,results[e.ply-1],lastBudget||'quick');save();status('Коллекция обновлена.')};
-$('rvSaveOne').onclick=()=>{const e=errorAt(ply);if(e)saveOne(e)};
+$('rvSaveOne').onclick=()=>{const e=errorAt(ply)||errorAt(ply+1);if(e){saveOne(e);status('Позиция добавлена в коллекцию.')}};
 $('rvVariant').onclick=beginVariant;$('rvVarBack').onclick=()=>variantStep(-1);$('rvVarNext').onclick=()=>variantStep(1);$('rvVarReturn').onclick=()=>{variant=null;nav++;render()};
 $('rvDrillShow').onclick=()=>{if(drill&&!drill.busy&&!drill.done){drill.best=drill.item.best;drawDrill();text('rvDrillStatus','Рекомендованный ход: '+pvSan(Chess,drill.item.fen,[drill.item.best]))}};
 $('rvDrillReset').onclick=()=>{if(drill)startDrill(drill.item)};$('rvDrillClose').onclick=()=>{stopDrill(true);controls()};

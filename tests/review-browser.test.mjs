@@ -35,6 +35,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.waitForFunction(()=>!document.querySelector('#rvDrillShow').disabled,{},{timeout:45000});
     const updated=await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-review-v82')));
     assert.equal(updated.find(x=>x.id===item.id).attempts,1);
+    assert.equal(updated.find(x=>x.id===item.id).solved,true);
     await page.locator('#rvDrillClose').click();
     await page.locator('#rvFirst').click();await page.locator('#rvVariant').click();await page.locator('#rvVarNext').click();
     assert.match(await page.locator('#rvPly').textContent(),/Вариант · 1/);

@@ -31,3 +31,9 @@ jobs:
           node tests/tactics-browser.test.mjs
           node tests/legacy-browser.test.mjs
           node tests/review-browser.test.mjs
+      - name: Live Chess.com archive smoke (external, non-gating)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 > /tmp/gambit-live.log 2>&1 &
+          node tests/review-live.mjs

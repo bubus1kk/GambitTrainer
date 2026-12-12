@@ -9,6 +9,7 @@ export function parsePgn(pgn,meta={}){
   const game=new Chess();
   try{game.loadPgn(clean)}catch{throw Error('PGN не распознан. Проверь нотацию и импортируй одну партию.')}
   const headers=game.getHeaders(),moves=game.history({verbose:true});
+  if(headers.Variant&&!/^(standard|chess|normal)$/i.test(headers.Variant))throw Error('Поддерживаются только стандартные шахматы.');
   if(!moves.length||moves.length>MAX_PLIES)throw Error('Партия должна содержать от 1 до '+MAX_PLIES+' полуходов.');
   const result=headers.Result;
   const tail=clean.replace(/\{[^}]*\}/g,'').replace(/;[^\n\r]*/g,'').trim();
