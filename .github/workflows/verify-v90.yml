@@ -1,7 +1,7 @@
 name: Verify v9 redesign
 on:
   push:
-    branches: ['feature/v9-redesign', 'fix/v9.0.1-mobile', 'fix/v9.0.2-delivery', 'main']
+    branches: ['feature/v9-redesign', 'fix/v9.0.1-mobile', 'fix/v9.0.2-delivery', 'feature/v9.0.3-motion', 'main']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,6 +47,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gambit-http.log 2>&1 &
           node tests/mobile-cache.test.mjs
           node tests/release-browser.test.mjs
+          node tests/motion-browser.test.mjs
           node tests/ui-browser.test.mjs
       - name: Capture redesign screenshots
         if: always() && matrix.suite == 'ui'

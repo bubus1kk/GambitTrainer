@@ -1,16 +1,18 @@
 import {KEY,read,validRoute,group,TITLES,LEARNING,FOCUS} from './model.mjs';
+import {createMotion} from './motion.mjs?v=903';
 import {TASKS} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
 import {read as readTraining,stats} from '../training/model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
 let storage=null;try{storage=localStorage}catch{}
 let prefs=read(storage),route='train';
+const motion=createMotion(root);
 const small=matchMedia('(max-width:849px)'),system=matchMedia('(prefers-color-scheme:light)');
 function save(){try{storage.setItem(KEY,JSON.stringify(prefs))}catch{storage=null;root.dataset.storageFailed='true'}}
 function text(id,v){$(id).textContent=v}
 function themeColor(){document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
 function apply(){
- const d=document.documentElement.dataset;d.theme=prefs.theme;d.board=prefs.board;d.motion=prefs.motion?'on':'off';
+ const d=document.documentElement.dataset;d.theme=prefs.theme;d.board=prefs.board;d.motion=prefs.motion?'on':'off';motion.setEnabled(prefs.motion);
  root.dataset.focus=prefs.focus&&small.matches&&FOCUS.includes(route)?'on':'off';themeColor();
 }
 function home(){
@@ -29,7 +31,7 @@ function navigate(t){
  if(route!==t||$('g'+t[0].toUpperCase()+t.slice(1))?.classList.contains('hidden'))update(t);
 }
 function update(t){
- const changed=route!==t;route=t;
+ const changed=route!==t;if(changed)motion.settle();route=t;
  const target='g'+t[0].toUpperCase()+t.slice(1);
  for(const section of Array.from(root.children).filter(el=>el.tagName==='SECTION'&&el.id)){const show=section.id===target;section.classList.toggle('hidden',!show);}
  if(changed&&t==='play')$('uiAntiTilt').open=false;
@@ -42,7 +44,7 @@ function update(t){
   if(b.dataset.primary===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  }
  apply();if(t==='home')home();
- if(changed){window.scrollTo(0,0);requestAnimationFrame(()=>{if(route===t)window.scrollTo(0,0)})}
+ if(changed){motion.enter($(target));window.scrollTo(0,0);requestAnimationFrame(()=>{if(route===t)window.scrollTo(0,0)})}
 }
 root.addEventListener('gambit:tab',e=>{if(validRoute(e.detail.tab))update(e.detail.tab)});
 root.addEventListener('gambit:training-request',e=>{root.dataset.warmLock=e.detail.lock?'on':'off'});
@@ -70,7 +72,7 @@ $('uiSettingsClose').onclick=close;$('uiSettingsDone').onclick=close;
 for(const [id,key,checkbox] of [['uiTheme','theme'],['uiBoardTheme','board'],['uiMotion','motion',true],['uiFocus','focus',true],['uiResume','resume',true],['uiBudget','budget']]){
  $(id).onchange=()=>{prefs={...prefs,[key]:checkbox?$(id).checked:$(id).value};if(key==='budget')for(const el of [$('anBudget'),$('rvBudget')]){if(!el.disabled)el.value=prefs.budget}save();apply()};
 }
-const CACHE='gambit-ui-9.0.2';
+const CACHE='gambit-ui-9.0.3';
 // Check existing registrations only; offline installation remains opt-in.
 if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{});
 async function offlineStatus(){

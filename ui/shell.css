@@ -277,3 +277,21 @@ body{margin:0;background:var(--bg);color:var(--ink)}
  #gambit2[data-ui=ready][data-focus=off]{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){#gambit2 #uiNav button{font-size:10px}#gambit2 #plManual button{font-size:12px}}
+
+/* 9.0.3: restrained motion, no layout/opacity gate for navigation. */
+@media (prefers-reduced-motion:no-preference){
+ :root:not([data-motion=off]) #gambit2 button:not(.sq):not(:disabled){transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .12s ease,opacity .12s ease}
+ :root:not([data-motion=off]) #gambit2 button:not(.sq):not(:disabled):active{transform:scale(.975)}
+ :root:not([data-motion=off]) #gambit2 details>summary svg.lucide{transition:transform .18s cubic-bezier(.2,.7,.25,1)}
+ :root:not([data-motion=off]) #gambit2 details[data-motion-closing=true]>summary svg.lucide{transform:rotate(0deg)}
+ :root:not([data-motion=off]) #gambit2 :is(input,select,textarea){transition:border-color .15s ease,box-shadow .15s ease}
+ :root:not([data-motion=off]) #gambit2 dialog[open]{animation:gambit-dialog-in .18s cubic-bezier(.2,.7,.25,1)}
+ :root:not([data-motion=off]) #gambit2 dialog[open]::backdrop{animation:gambit-backdrop-in .18s ease-out}
+ @keyframes gambit-dialog-in{from{transform:translateY(7px) scale(.99)}to{transform:none}}
+ @keyframes gambit-backdrop-in{from{opacity:.55}to{opacity:1}}
+}
+@media (hover:hover) and (pointer:fine){
+ #gambit2 :is(.ui-tile,.ui-secondary,.ui-icon-button):not(:disabled):hover{background:var(--raised)}
+}
+:root[data-motion=off] #gambit2 *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){#gambit2 *{animation:none!important;transition:none!important}}
