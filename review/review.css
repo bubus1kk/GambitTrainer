@@ -107,3 +107,39 @@
 @media(max-width:849px){#gambit2 .rv-explanation{padding:9px 10px}#gambit2 .rv-explanation p{font-size:13px}}
 
 #gambit2 #gReview{overflow-anchor:none}
+
+/* 9.4.1 — review controls and moves in one side panel. */
+#gambit2 #rvSide{display:flex;flex-direction:column;min-width:0;gap:6px}
+#gambit2 .rv-move-list{min-width:0;order:0}
+#gambit2 .rv-list-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:6px;padding:4px 0;color:var(--mut)}
+#gambit2 .rv-list-heading strong{color:var(--ink)}
+#gambit2 .rv-control-deck{order:1;min-width:0}
+#gambit2 #rvCurrent{order:2}
+#gambit2 #rvSide>.rv-action-row,#gambit2 #rvProgress,#gambit2 #rvStatus,#gambit2 #rvReviewSettings{order:3}
+#gambit2 #rvSide .rv-move-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:5px 0}
+#gambit2 #rvSide .rv-move-buttons button{min-width:0;min-height:44px;padding:6px 3px;display:grid;place-items:center}
+#gambit2 #rvSide .rv-keybar{margin:4px 0}
+#gambit2 #rvSide #rvMoves button{min-width:0;text-align:left}
+@media(min-width:850px){
+ #gambit2 #gReview .rv-layout{grid-template-columns:minmax(0,1fr) minmax(280px,380px)}
+ #gambit2 #rvSide #rvMoves{display:block;max-height:clamp(112px,23vh,220px);overflow-y:auto;overflow-x:hidden;margin:4px 0;padding:0;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px}
+ #gambit2 #rvSide .rv-move-row{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:3px;padding:2px 5px}
+ #gambit2 #rvSide .rv-move-row:nth-child(even){background:var(--surface)}
+ #gambit2 #rvSide .rv-move-number{grid-column:1;font-size:12px;color:var(--mut);padding-left:4px}
+ #gambit2 #rvSide #rvMoves button[data-color=w]{grid-column:2}
+ #gambit2 #rvSide #rvMoves button[data-color=b]{grid-column:3}
+ #gambit2 #rvSide #rvMoves button{width:100%;border:1px solid transparent;background:transparent;min-height:32px;padding:4px 7px;font-size:13px}
+ #gambit2 #rvSide #rvMoves button.on{background:var(--raised);border-color:var(--rv-level,var(--accent))}
+ #gambit2 #rvSide #rvMoves .rv-start{border-bottom:1px solid var(--line);border-radius:0;padding:7px 10px}
+ #gambit2 #rvSide .rv-control-deck{position:sticky;top:8px;z-index:5;background:var(--bg);padding:2px 0}
+}
+@media(max-width:849px){
+ #gambit2 #rvSide{gap:2px}
+ #gambit2 #rvSide .rv-control-deck{order:0}
+ #gambit2 #rvSide .rv-move-list{order:1}
+ #gambit2 #rvSide .rv-list-heading{display:none}
+ #gambit2 #rvSide #rvMoves{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none}
+ #gambit2 #rvSide .rv-move-row{display:contents}
+ #gambit2 #rvSide .rv-move-number{display:none}
+ #gambit2 #rvSide #rvMoves button[data-number]::before{content:attr(data-number);color:var(--mut)}
+}

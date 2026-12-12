@@ -30,7 +30,16 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#rvVariant').click();assert.ok(await page.locator('#rvBoard [data-pos=g2]').evaluate(el=>!!el.querySelector('svg')));await page.locator('#rvVarReturn').click();assert.ok(await page.locator('#rvBoard [data-pos=g4]').evaluate(el=>!!el.querySelector('svg')));
     await page.locator('#rvFirst').click();await page.locator('#rvErrNext').scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>scrollY);await page.locator('#rvErrNext').click();assert.ok(Math.abs(await page.evaluate(()=>scrollY)-scroll)<150,'inline error navigation must not scroll after the button is in view');assert.match(await page.locator('#rvVerdict').textContent(),/Зевок|Ошибка|Неточность/);
     await page.locator('#rvErrorOpen').click();await page.locator('#rvErrorFilters [data-level=blunder]').click();await page.locator('#rvErrorList [data-error-ply="3"]').click();assert.equal(await page.locator('#rvErrorDialog').isVisible(),false);assert.match(await page.locator('#rvPly').textContent(),/g4/);
-    for(const width of [320,393,430,768,1440]){await page.setViewportSize({width,height:852});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const r=await page.evaluate(()=>({chart:document.querySelector('#rvChart').getBoundingClientRect().top,board:document.querySelector('#rvBoard').getBoundingClientRect().top,nav:document.querySelector('.rv-keybar').getBoundingClientRect().top}));assert.ok(r.chart<r.board&&r.board<r.nav)}await page.setViewportSize({width:390,height:844});
+    for(const width of [320,393,430,768,850,1024,1440]){
+      await page.setViewportSize({width,height:852});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      const r=await page.evaluate(()=>{const q=s=>document.querySelector(s),box=s=>q(s).getBoundingClientRect();return {chart:box('#rvChart').top,board:box('#rvBoard').top,boardRight:box('#rvBoard').right,nav:box('.rv-control-deck').top,navLeft:box('.rv-control-deck').left,inside:['rvMoves','rvNext','rvErrNext','rvFlip'].every(id=>q('#rvSide').contains(q('#'+id))),moves:getComputedStyle(q('#rvMoves')).overflowY,rows:q('#rvMoves').querySelectorAll('.rv-move-row').length,columns:getComputedStyle(q('.rv-move-row')).gridTemplateColumns,reason:box('#rvCurrent').top}});
+      assert.ok(r.inside&&r.rows===2&&r.chart<r.board,JSON.stringify(r));
+      if(width>=850){assert.ok(r.navLeft>=r.boardRight-1&&r.moves==='auto'&&r.columns.split(' ').length===3,JSON.stringify(r))}
+      else assert.ok(r.board<r.nav&&r.nav<r.reason,JSON.stringify(r));
+      await page.locator('#rvFirst').click();await page.locator('#rvNext').click();assert.match(await page.locator('#rvPly').textContent(),/f3/);
+      await page.locator('#rvMoves button[data-ply="3"]').click();assert.match(await page.locator('#rvPly').textContent(),/g4/);
+    }await page.setViewportSize({width:390,height:844});
     await page.locator('#rvErrorOpen').click();await page.locator('#rvMistakes').click();await page.locator('#rvErrorClose').click();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-review-v82')));
     const item=saved.find(x=>x.played==='g2g4');assert.ok(item);
