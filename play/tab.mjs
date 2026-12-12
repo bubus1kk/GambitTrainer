@@ -197,7 +197,7 @@ $('plReview').onclick=()=>openReview(match?.pgn);
 $('plCopy').onclick=async()=>{if(!match?.pgn)return;try{await navigator.clipboard.writeText(match.pgn);say('PGN скопирован.')}catch{say('Не удалось скопировать. Открой разбор: PGN находится в разделе импорта.')}};
 $('plPromo').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=promotion;closePromo();if(p)makeMove(p.from+p.to+b.value)});
 $('plPromoCancel').onclick=()=>{closePromo();controls()};$('plPromo').addEventListener('cancel',()=>{promotion=null;controls()});
-$('plSource').onchange=()=>{cancelSync();data={...data,source:$('plSource').value};persist()};
+$('plSource').onchange=()=>{const source=$('plSource').value;cancelSync();data={...data,source};persist()};
 $('plUser').onchange=()=>{cancelSync();renderLog()};
 $('plManual').querySelectorAll('button[data-result]').forEach(b=>b.onclick=()=>{data={...data,manual:[{at:Date.now(),outcome:b.dataset.result,source:'manual'},...data.manual].slice(0,100)};persist()});
 $('plUndoLog').onclick=()=>{data={...data,manual:data.manual.slice(1)};persist()};
