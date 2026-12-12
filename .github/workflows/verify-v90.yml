@@ -7,6 +7,11 @@ permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [regression, ui]
+    name: Verify (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -26,6 +31,7 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium webkit
       - name: Integration and regression
+        if: matrix.suite == 'regression'
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gambit-http.log 2>&1 &
           node tests/browser.test.mjs
@@ -35,9 +41,13 @@ jobs:
           node tests/training-browser.test.mjs
           node tests/play-browser.test.mjs
           node tests/acceptance-browser.test.mjs
+      - name: Responsive navigation and offline integration
+        if: matrix.suite == 'ui'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gambit-http.log 2>&1 &
           node tests/ui-browser.test.mjs
       - name: Capture redesign screenshots
-        if: always()
+        if: always() && matrix.suite == 'ui'
         uses: actions/upload-artifact@v4
         with:
           name: gambit-v9-screenshots

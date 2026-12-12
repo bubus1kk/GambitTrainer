@@ -86,8 +86,7 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #gambit2 .ta-summary .mut{font-size:11px;margin-right:8px}
 #gambit2 #taContext{margin:3px 0}
 #gambit2 .ta-panel .note{margin-top:8px}
-#gambit2 #trWarmBar:not(.hidden)~#uiTacticFilters{display:none}
-#gambit2:has(#trWarmBar:not(.hidden)) #uiTacticPicker{display:none}
+#gambit2[data-warm-lock=on] #uiTacticFilters,#gambit2[data-warm-lock=on] #uiTacticPicker{display:none}
 #gambit2 .analysis-panel,#gambit2 .rv-panel,#gambit2 .ta-panel,#gambit2 .pl-panel{background:transparent;border:0;border-radius:0;padding:0}
 #gambit2 .rv-heading h2,#gambit2 #gPlay>h2,#gambit2 #gTraining>h2{font-size:25px;margin-bottom:8px}
 #gambit2 .rv-graph,#gambit2 .tr-panel,#gambit2 .tr-metrics>div{border:0;background:var(--surface);border-radius:12px}
@@ -149,3 +148,6 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #gambit2 .ui-tile:active,#gambit2 #uiNav button:active{opacity:.75}
 #gambit2 .ta-summary{flex-wrap:wrap}
 #gambit2[data-ui=ready] #gTabs{margin:0}
+
+#gambit2 .ui-version-label{color:var(--mut);font-weight:500;letter-spacing:0;font-size:10px;margin-left:5px}
+@media(prefers-reduced-motion:no-preference){#gambit2[data-ui=ready]>section:not(.hidden){animation:ui-appear .16s ease-out}@keyframes ui-appear{from{opacity:.82}to{opacity:1}}}

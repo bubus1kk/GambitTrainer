@@ -39,6 +39,8 @@ function update(t){
  if(changed)window.scrollTo(0,0);
 }
 root.addEventListener('gambit:tab',e=>{if(validRoute(e.detail.tab))update(e.detail.tab)});
+root.addEventListener('gambit:training-request',e=>{root.dataset.warmLock=e.detail.lock?'on':'off'});
+root.addEventListener('gambit:training-lock',e=>{root.dataset.warmLock=e.detail.lock?'on':'off'});
 root.addEventListener('click',e=>{
  const b=e.target.closest('[data-route]');if(!b||!root.contains(b))return;
  const t=b.dataset.route;
@@ -86,7 +88,7 @@ $('uiOffline').onclick=async()=>{
  finally{b.disabled=false}
 };
 apply();fill();
-if(prefs.budget!=='normal')for(const id of ['anBudget','rvBudget'])$(id).value=prefs.budget;
+for(const id of ['anBudget','rvBudget'])$(id).value=prefs.budget;
 const initial=prefs.resume?prefs.last:'home';
 root.dataset.ui='ready';navigate(initial);
 try{history.replaceState({gambitRoute:initial},'')}catch{}
