@@ -95,3 +95,13 @@
  #gambit2 #rvCurrent .rv-verdict{font-size:16px}
 }
 @media(max-width:849px) and (orientation:landscape){#gambit2 #rvMain .analysis-board-wrap{max-width:min(100%,380px)}}
+
+#gambit2 .rv-explanation{margin:8px 0 4px;padding:10px 12px;background:var(--surface);border-radius:8px;min-width:0}
+#gambit2 .rv-explanation h3{margin:0 0 5px;font-size:12px;color:var(--mut);font-weight:650}
+#gambit2 .rv-explanation p{font-size:14px;line-height:1.45;margin:4px 0;overflow-wrap:break-word}
+#gambit2 .rv-explanation #rvAlternative{color:var(--accent);border-top:1px solid var(--line);padding-top:7px;margin-top:8px}
+#gambit2 .rv-explanation #rvExplanationDetail{font-size:12px;line-height:1.4}
+#gambit2 .rv-explanation [hidden]{display:none!important}
+#gambit2 .rv-engine-details{margin:4px 0;padding:0}
+#gambit2 .rv-engine-details>summary{min-height:44px;font-size:12px}
+@media(max-width:849px){#gambit2 .rv-explanation{padding:9px 10px}#gambit2 .rv-explanation p{font-size:13px}}

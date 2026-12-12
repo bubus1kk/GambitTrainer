@@ -5,8 +5,8 @@ import {parsePgn,gameAt,play,playerColor,material,scoreCp,classify,terminalScore
 import {recentGames,findGame} from './chesscom.mjs';
 import {KEY,read,saveError,attempt} from './collection.mjs';
 import {drawBoard,arrow} from './board.mjs';
-import {reviewChart} from './timeline.mjs?v=930';
-import {moveReview,filteredErrors,nextError,reviewSymbols,describeMove} from './presentation.mjs?v=930';
+import {reviewChart} from './timeline.mjs?v=940';
+import {moveReview,filteredErrors,nextError,reviewSymbols,explainMove} from './presentation.mjs?v=940';
 
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
 const engine=new UciEngine();
@@ -102,9 +102,11 @@ function render({draw=true}={}){
   const mat=material(g);text('rvMaterial','Материал: белые '+mat.white+' · чёрные '+mat.black+' · баланс '+(mat.balance>0?'+':'')+mat.balance);
   const e=errorAt(ply),review=moveReview(record,results,ply);
   text('rvVerdict',variant?'Лучший вариант вместо хода партии':review?review.symbol+' '+review.label:ply?'Ход ещё не оценён':'Начальная позиция');$('rvVerdict').dataset.level=variant?'best':review?.level||'';
-  text('rvReason',variant?'Просмотр рекомендации из позиции до выбранного хода.':describeMove(record,results,ply));
+  const explanation=variant?{reason:'Просмотр рекомендации движка. Вернись к партии для объяснения выбранного хода.',alternative:'',detail:''}:explainMove(record,results,ply);
+  text('rvReason',explanation.reason);text('rvAlternative',explanation.alternative);text('rvExplanationDetail',explanation.detail);
+  $('rvAlternative').hidden=!explanation.alternative;$('rvExplanationDetail').hidden=!explanation.detail;
   const bestIndex=e?ply-1:ply,bestResult=results[bestIndex];
-  text('rvBest',bestResult?.best?(e?'Вместо '+previous.san+': ':'Рекомендация: ')+(pvSan(Chess,record.fens[bestIndex],[bestResult.best])||bestResult.best):'');
+  text('rvBest',bestResult?.best?(e?'Альтернатива: ':'Следующий лучший ход: ')+(pvSan(Chess,record.fens[bestIndex],[bestResult.best])||bestResult.best):'');
   text('rvPv',bestResult?.info?.pv?.length?'Вариант: '+pvSan(Chess,record.fens[bestIndex],bestResult.info.pv,5):'');
   $('rvWhite').style.height=((variant&&variant.index>0)||results[base]?.info?.kind==='terminal'?50:evaluation(results[base]?.info).white)+'%';
   $('rvWhite').style.top=black?'0':'auto';$('rvWhite').style.bottom=black?'auto':'0';
