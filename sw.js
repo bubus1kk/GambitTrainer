@@ -4,4 +4,4 @@ const ASSETS=["./","index.html","styles.css","app.js","engine/analysis.css","eng
 const urls=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);try{await cache.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))}catch(e){await caches.delete(CACHE);throw e}})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('gambit-ui-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
-self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||!urls.has(r.url))return;event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(r)||fetch(r)})())});
+self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);u.hash='';const url=u.href;if(r.method!=='GET'||!urls.has(url))return;event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(url)||fetch(r)})())});
