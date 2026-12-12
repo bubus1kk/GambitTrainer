@@ -19,3 +19,9 @@
 #gambit2 #anPromotion::backdrop{background:#0009}
 @media(min-width:850px){#gambit2 #gTabs button{flex:1 1 0}#gambit2 .analysis-layout{grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);align-items:start;gap:24px}#gambit2 .analysis-board-zone{max-width:min(660px,calc(100vh - 190px));width:100%;justify-self:center}}
 @media(prefers-reduced-motion:reduce){#gambit2 #anWhite{transition:none}}
+
+/* The legacy root is a two-column grid on desktop. */
+#gambit2 #gAnalysis{min-width:0;grid-column:1/-1}
+#gambit2 #gTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:1100px){#gambit2 #gTabs{grid-template-columns:repeat(8,minmax(0,1fr))}#gambit2 #gTabs button{font-size:10px}}
+#gambit2 .analysis-board-zone{min-width:0}

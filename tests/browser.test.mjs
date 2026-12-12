@@ -27,7 +27,10 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     console.log(name,'real Worker:',await page.locator('#anScore').textContent(),await page.locator('#anBest').textContent());
     await page.locator('#anFlip').click();assert.equal(await page.locator('#anBoard .sq').first().getAttribute('data-pos'),'h1');
     await page.locator('#anUndo').click();assert.equal(await page.locator('#anBoard .an-arrow').count(),0);
-    await page.locator('#anBudget').selectOption('deep');await page.locator('#anRun').click();await page.locator('#anStop').click();
+    await page.locator('#anBudget').selectOption('deep');
+    // Do both actions in one task so a fast engine cannot finish before Stop is clicked.
+    const stopped=await page.evaluate(()=>{const run=document.querySelector('#anRun'),stop=document.querySelector('#anStop');run.click();const searching=!stop.disabled;stop.click();return searching});
+    assert.equal(stopped,true);
     assert.match(await page.locator('#anFeedback').textContent(),/остановлен/);
     await page.locator('#gAnalysis details').first().locator('summary').click();
     await page.locator('#anFen').fill('7k/P7/8/8/8/8/8/7K w - - 0 1');
@@ -45,6 +48,10 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     assert.match(await page.locator('#gFeedback').textContent(),/Правильно/);
     await page.setViewportSize({width:1440,height:900});await tab('analysis');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.ok(await page.evaluate(()=>document.querySelector('#gAnalysis').getBoundingClientRect().width>900));
+    await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('#anReset').click();
+    const motion=await page.evaluate(()=>{document.querySelector('#anBoard [data-pos=e2]').click();document.querySelector('#anBoard [data-pos=e4]').click();return !!document.querySelector('#anBoard .motion-layer')});
+    assert.equal(motion,true);await page.locator('#anBoard .motion-layer').waitFor({state:'detached'});
     assert.deepEqual(errors,[]);
     console.log(name,'rules, UI, storage and legacy smoke checks passed');
   }finally{await browser.close()}
