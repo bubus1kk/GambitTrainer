@@ -42,8 +42,16 @@ function facts(before,after,m){
   if(saved.length)add('После хода '+saved.slice(0,2).map(x=>subject[x.type]+' на '+x.square).join(' и ')+' больше не '+(saved.length===1?'находится':'находятся')+' под непосредственным нападением.');
   const guarded=pieces(after).filter(x=>x.color===c&&x.square!==m.to&&x.type!=='k'&&attack(after,{...p,square:m.to},x.square)&&!attack(before,{...old,square:m.from},x.square)&&after.isAttacked(x.square,other(c)));
   if(guarded.length)add('Перемещённая фигура теперь прикрывает '+acc[guarded[0].type]+' на '+guarded[0].square+', которая находится под нападением.');
-  const gained=center.filter(s=>after.isAttacked(s,c)&&!before.isAttacked(s,c));
-  if(gained.length)add('Ход добавляет контроль над '+(gained.length===1?'центральным полем ':'центральными полями ')+squares(gained)+'.');
+  const gained=center.filter(s=>attack(after,{...p,square:m.to},s)&&!attack(before,{...old,square:m.from},s));
+  if(gained.length)add('Перемещённая фигура начинает контролировать '+(gained.length===1?'центральное поле ':'центральные поля ')+squares(gained)+'.');
+  const supported=pieces(after).filter(x=>x.color===c&&x.square!==m.to&&x.type!=='k'&&attack(after,{...p,square:m.to},x.square)&&!attack(before,{...old,square:m.from},x.square));
+  if(supported.length&&!guarded.length)add('С '+m.to+' '+subject[p.type]+' дополнительно защищает '+acc[supported[0].type]+' на '+supported[0].square+'.');
+  if(['r','q'].includes(p.type)&&m.from[0]!==m.to[0]&&!pieces(after).some(x=>x.type==='p'&&x.square[0]===m.to[0]))add('Фигура выходит на открытую '+m.to[0]+'-вертикаль: на ней нет пешек.');
+  if(m.piece==='p'){
+   const sliders=pieces(after).filter(x=>x.color===c&&['b','r','q'].includes(x.type));
+   const opened=sliders.find(x=>attack(after,x,m.from)&&!attack(after,x,m.to)&&['b','q'].includes(x.type)&&['b','q'].includes(before.get(x.square)?.type));
+   if(opened)add('Пешка освобождает поле '+m.from+' на линии '+genitive[opened.type]+' с '+opened.square+'.');
+  }
   if(m.piece==='p'&&(center.includes(m.to)||passed(after,{...p,square:m.to})))add(center.includes(m.to)?'Пешка занимает центральное поле '+m.to+'.':'Пешка продвигается по '+m.to[0]+'-вертикали; перед ней и на соседних вертикалях нет пешек соперника, способных остановить её встречным движением.');
  }
  return out;
@@ -102,7 +110,7 @@ export function explainPosition(record,results,i,r){
   const reply=actual.moves[1];
   if(reply?.captured&&actual.moves[2]?.captured&&actual.moves[2].to===reply.to)reason+=' В расчётной линии соперник отвечает взятием '+reply.san+', после чего возможен ответ '+actual.moves[2].san+'.';
   else if(reply?.captured&&!after.isCheckmate())reason+=' Учитывай возможное взятие '+reply.san+' в продолжении движка.';
-  if(!after.isCheckmate()&&!after.isStalemate()&&f.length)detail=r.level==='best'?'Движок предпочёл этот ход; указанные свойства позиции — проверяемые признаки, а не полный разбор его оценки.':'Ход сохраняет оценку в пределах учебного допуска.';
+  if(!after.isCheckmate()&&!after.isStalemate()&&f.length)detail=r.level==='best'?'Это признаки позиции; точный вклад каждого из них в оценку движка неизвестен.':'Ход сохраняет оценку в пределах учебного допуска.';
  }
  if(bad&&alt.moves.length&&moveUci(alt.moves[0])!==row.uci){
   const g=new Chess(record.fens[i-1]),altMove=legalMove(g,moveUci(alt.moves[0])),af=altMove?facts(before,g,altMove):[];

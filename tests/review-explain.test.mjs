@@ -30,3 +30,8 @@ test('invalid engine reply is not presented as a legal move',()=>{
  const p='[Result "1-0"]\n\n1. a3 1-0';
  const x=explain(p,1,cp(100,'e2e4'),cp(-100,'a1a8',['a1a8']));assert.match(x.reason,/не рассчитано/);assert.doesNotMatch(x.reason,/a1a8/);
 });
+
+test('quiet pawn move can explain concrete center control even if already defended',()=>{
+ const p='[Result "1-0"]\n\n1. e4 c6 1-0';
+ assert.match(explain(p,2,cp(20,'c7c6'),cp(20,'d2d4')).reason,/центральное поле d5/);
+});
