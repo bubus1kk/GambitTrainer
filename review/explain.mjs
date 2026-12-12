@@ -88,7 +88,7 @@ function replyText(actual){
   const rec=actual.moves[2],recaptures=rec?.captured&&rec.to===m.to;
   return 'В варианте движка соперник отвечает '+m.san+' и берёт '+acc[m.captured]+' на '+m.to+(recaptures?'; затем следует ответное взятие '+rec.san: '')+'.';
  }
- return 'Вариант движка: соперник отвечает '+m.san++(m.san.includes('+')?' с шахом':'')+'.';
+ return 'Вариант движка: соперник отвечает '+m.san+(m.san.includes('+')?' с шахом':'')+'.';
 }
 export function explainPosition(record,results,i,r){
  const row=record.moves[i-1],before=new Chess(record.fens[i-1]),after=new Chess(record.fens[i-1]),m=legalMove(after,row.uci);
