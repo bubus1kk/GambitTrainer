@@ -1,0 +1,52 @@
+import {chromium,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+const pgn='[Event "Test"]\n[White "bubusikk666"]\n[Black "Opponent"]\n[WhiteElo "400"]\n[BlackElo "420"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+const prefix='https://api.chess.com/pub/player/bubusikk666/games/';
+const fixture={rules:'chess',pgn,end_time:1760000000,white:{username:'bubusikk666',rating:390},black:{username:'Opponent',rating:430},url:'https://www.chess.com/game/live/123'};
+for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
+  const b=await type.launch({headless:true});
+  try{
+    const page=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('https://api.chess.com/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(r.request().url().endsWith('archives')?{archives:[prefix+'2026/11']}:{games:[fixture]})}));
+    await page.goto('http://127.0.0.1:8765/');
+    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').click();
+    await page.locator('#gBoard .sq').first().waitFor();
+    const legacy=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
+    await tab('review');await page.locator('#rvPgn').fill('1. e4 e5 *');await page.locator('#rvLoadPgn').click();assert.match(await page.locator('#rvImportStatus').textContent(),/завершённые/);
+    await page.locator('#rvRecent').click();await page.locator('#rvLoadGame:not([disabled])').waitFor();
+    await page.locator('#rvLoadGame').click();await page.locator('#rvBoard .sq').first().waitFor();
+    assert.match(await page.locator('#rvMeta').textContent(),/390.*430.*после партии/);
+    assert.equal(await page.locator('#rvBoard .sq').count(),64);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.locator('#rvNext').click();assert.match(await page.locator('#rvPly').textContent(),/f3/);
+    await page.locator('#rvLast').click();assert.match(await page.locator('#rvPly').textContent(),/Qh4#/);
+    await page.locator('#rvFirst').click();await page.locator('#rvAnalyze').click();
+    await page.waitForFunction(()=>document.querySelector('#rvStatus').textContent.startsWith('Анализ завершён: 5/5'),{},{timeout:45000});
+    assert.equal(await page.locator('#rvChart svg circle').count(),5);
+    assert.match(await page.locator('#rvErrorList').textContent(),/Зевок.*g4/);
+    await page.locator('#rvMistakes').click();
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-review-v82')));
+    const item=saved.find(x=>x.played==='g2g4');assert.ok(item);
+    const row=page.locator('#rvCollection .rv-item').filter({hasText:'g4'});await row.getByText('Повторить',{exact:true}).click();
+    await page.locator('#rvDrillShow').click();assert.equal(await page.locator('#rvDrillBoard .an-arrow').count(),1);
+    await page.locator('#rvDrillBoard [data-pos="'+item.best.slice(0,2)+'"]').click();
+    await page.locator('#rvDrillBoard [data-pos="'+item.best.slice(2,4)+'"]').click();
+    await page.waitForFunction(()=>!document.querySelector('#rvDrillShow').disabled,{},{timeout:45000});
+    const updated=await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-review-v82')));
+    assert.equal(updated.find(x=>x.id===item.id).attempts,1);
+    await page.locator('#rvDrillClose').click();
+    await page.locator('#rvFirst').click();await page.locator('#rvVariant').click();await page.locator('#rvVarNext').click();
+    assert.match(await page.locator('#rvPly').textContent(),/Вариант · 1/);
+    await page.locator('#rvVarReturn').click();
+    await page.locator('#rvImport summary').click();await page.locator('#rvLink').fill(fixture.url);await page.locator('#rvFind').click();
+    await page.waitForFunction(()=>document.querySelector('#rvImportStatus').textContent.includes('послематчевые'));
+    await page.locator('#rvBudget').selectOption('deep');
+    const stopped=await page.evaluate(()=>{document.querySelector('#rvAnalyze').click();const active=!document.querySelector('#rvStop').disabled;document.querySelector('#rvStop').click();return active});
+    assert.equal(stopped,true);assert.match(await page.locator('#rvStatus').textContent(),/остановлен/);
+    await tab('train');assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),legacy);
+    await page.reload();await tab('review');assert.match(await page.locator('#rvCollection').textContent(),/g4/);
+    await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(errors,[]);console.log(name,'game review: PGN, mocked archive, actual WASM, chart, errors, drill, cancellation, persisted collection passed');
+  }finally{await b.close()}
+}
