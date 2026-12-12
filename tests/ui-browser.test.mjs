@@ -18,6 +18,8 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   const primary=async t=>{if(!await p.locator('#uiNav').isVisible())await p.locator('#uiBack').click();await p.locator('#uiNav [data-route="'+t+'"]').click();await route(t)};
   const tile=async t=>{await p.locator('section:not(.hidden) [data-route="'+t+'"]').first().click();await route(t==='collection'?'review':t)};
   await primary('learnHub');await tile('tactics');await p.locator('#taBoard[data-state=ready]').waitFor({timeout:35000});
+  await p.evaluate(()=>{window.routeEvents=0;document.querySelector('#gambit2').addEventListener('gambit:tab',()=>window.routeEvents++)});
+  await p.locator('#taBoard [data-pos=d4]').click();assert.equal(await p.evaluate(()=>window.routeEvents),0,'ordinary board click must not navigate');
   assert.equal(await p.locator('#uiNav').isVisible(),false);assert.equal(await p.locator('#uiBack').isVisible(),true);assert.equal(await p.locator('#uiTacticFilters').getAttribute('open'),null);
   await p.locator('#uiTacticFilters summary').click();assert.equal(await p.locator('#taCategory').isVisible(),true);await p.locator('#uiTacticFilters summary').click();
   await p.screenshot({path:'test-artifacts/'+name+'-tactics-mobile.png',fullPage:true});

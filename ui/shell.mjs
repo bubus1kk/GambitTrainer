@@ -41,7 +41,7 @@ root.addEventListener('gambit:tab',e=>{if(validRoute(e.detail.tab))update(e.deta
 root.addEventListener('gambit:training-request',e=>{root.dataset.warmLock=e.detail.lock?'on':'off'});
 root.addEventListener('gambit:training-lock',e=>{root.dataset.warmLock=e.detail.lock?'on':'off'});
 root.addEventListener('click',e=>{
- const b=e.target.closest('[data-route]');if(!b||!root.contains(b))return;
+ const b=e.target.closest('button[data-route]');if(!b||!root.contains(b))return;
  const t=b.dataset.route;
  if(t==='collection'){navigate('review');$('rvCollection').scrollIntoView({block:'start'});return}
  navigate(t);
