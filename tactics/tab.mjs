@@ -5,7 +5,7 @@ import {KEY,readProgress,record,needsReview} from './progress.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id),board=$('taBoard');
 const files='abcdefgh',levels={1:'Лёгкая',2:'Средняя',3:'Трудная'},names={P:'пешка',N:'конь',B:'слон',R:'ладья',Q:'ферзь',K:'король'};
 const categoryName=id=>CATEGORIES.find(c=>c[0]===id)?.[1]||id;
-let Chess,art,task,game,player='w',active=false,loading=null,selected='',last=[],remaining=1,solution=null,initialSolutions=null,assisted=false,mistake=false,done=false,moving=false,serial=0,worker=null,workerTimer=null,pendingPromotion=null,mark=null,variants=null,preview=null,storage=null,restartOnResume=false;
+let Chess,art,task,game,player='w',active=false,loading=null,selected='',last=[],remaining=1,solution=null,initialSolutions=null,assisted=false,mistake=false,done=false,moving=false,serial=0,worker=null,workerTimer=null,pendingPromotion=null,mark=null,variants=null,preview=null,storage=null,restartOnResume=false,trainingLock=false,requested=null;
 try{storage=localStorage}catch{}
 let progress=readProgress(storage);
 function message(text,type=''){
@@ -16,6 +16,7 @@ function store(kind,pure=false){
   progress=record(progress,task.id,kind,pure);
   try{storage.setItem(KEY,JSON.stringify(progress))}catch{storage=null}
   summary();
+  root.dispatchEvent(new CustomEvent('gambit:tactic-event',{detail:{id:task.id,kind,pure,at:Date.now(),row:{...progress[task.id]}}}));
 }
 function summary(){
   const solved=TASKS.filter(t=>progress[t.id]?.solved).length,pure=TASKS.filter(t=>progress[t.id]?.pure).length;
@@ -38,7 +39,8 @@ function stopSession(){serial++;stopWorker();art?.clearMotion(board);moving=fals
 function controls(){
   const ready=!!task&&!!solution&&!moving&&!done&&!preview;
   $('taHint').disabled=!ready;$('taShow').disabled=!ready;$('taReset').disabled=!task;
-  $('taNext').disabled=!filtered().length;$('taSelect').disabled=!filtered().length;
+  $('taNext').disabled=trainingLock||!filtered().length;$('taSelect').disabled=trainingLock||!filtered().length;
+  for(const id of ['taCategory','taLevel','taReview'])$(id).disabled=trainingLock;
   $('taBoard').dataset.state=!task?'empty':preview?'preview':moving?'moving':done?'solved':solution?'ready':'loading';
 }
 function resetVariants(){
@@ -196,11 +198,16 @@ async function submit(key){
   }catch(e){if(serial===id){message('Ошибка воспроизведения: '+e.message,'bad');solution=null}}
   finally{if(serial===id){moving=false;draw();controls()}}
 }
+function openRequested(){
+  if(!requested||!Chess||!active)return false;
+  const id=requested;requested=null;
+  $('taCategory').value='all';$('taLevel').value='all';$('taReview').checked=false;rebuild(id);return true;
+}
 async function activate(detail){
   active=true;art=detail;
-  if(Chess){if(task){if(restartOnResume){start(task);return}draw();if(!solution&&!done)compute()}else rebuild('defense-1');return}
+  if(Chess){if(openRequested())return;if(task){if(restartOnResume){start(task);return}draw();if(!solution&&!done)compute()}else rebuild('defense-1');return}
   if(!loading){message('Загружаю шахматные правила…');loading=import('../vendor/chess/chess.mjs').then(m=>{Chess=m.Chess}).finally(()=>{loading=null})}
-  try{await loading;if(active)rebuild('defense-1')}catch{if(active)message('Не удалось загрузить шахматные правила.','bad')}
+  try{await loading;if(active&&!openRequested()&&!task)rebuild('defense-1')}catch{if(active)message('Не удалось загрузить шахматные правила.','bad')}
 }
 for(const [id,title] of CATEGORIES){const o=document.createElement('option');o.value=id;o.textContent=title;$('taCategory').append(o)}
 for(const id of ['taCategory','taLevel','taReview'])$(id).onchange=()=>{if(Chess)rebuild(task?.id)};
@@ -212,6 +219,8 @@ $('taShow').onclick=()=>{if(!solution||done)return;assisted=true;store('hint');c
 $('taVariant').onchange=selectVariant;$('taPreview').onclick=beginPreview;$('taBack').onclick=()=>previewStep(-1);$('taForward').onclick=()=>previewStep(1);$('taReturn').onclick=()=>{if(moving)return;preview=null;previewControls();draw()};
 $('taPromotion').querySelectorAll('button[value]').forEach(b=>b.onclick=()=>{const p=pendingPromotion;closePromotion();if(p)submit(p.from+p.to+b.value)});
 $('taPromoCancel').onclick=closePromotion;$('taPromotion').addEventListener('cancel',()=>{pendingPromotion=null});
+root.addEventListener('gambit:training-request',e=>{if(!TASKS.some(t=>t.id===e.detail.id))return;requested=e.detail.id;trainingLock=!!e.detail.lock;openRequested();controls()});
+root.addEventListener('gambit:training-lock',e=>{trainingLock=!!e.detail.lock;if(!trainingLock)requested=null;controls()});
 root.addEventListener('gambit:tab',e=>{if(e.detail.tab==='tactics')activate(e.detail);else if(active){const interrupted=!!task&&!done&&((moving&&!preview)||game?.turn()!==player);active=false;stopSession();preview=null;previewControls();if(interrupted){restartOnResume=true;solution=null}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stopWorker();if(!solution&&!done){message('Проверка приостановлена.');controls()}}else if(active&&task&&!solution&&!done)compute()});
 window.addEventListener('pagehide',stopWorker);
