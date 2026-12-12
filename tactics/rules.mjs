@@ -1,0 +1,148 @@
+import {Chess} from '../vendor/chess/chess.mjs';
+import {legalFen,moveUci} from '../engine/position.mjs';
+
+export const VALUES=Object.freeze({p:1,n:3,b:3,r:5,q:9,k:0});
+const enemy=c=>c==='w'?'b':'w';
+const fail=reason=>({ok:false,reason});
+const pass=(reason,line=[])=>({ok:true,reason,line});
+const files='abcdefgh';
+const value=p=>VALUES[p]||0;
+const promotionGain=m=>m.promotion?value(m.promotion)-1:0;
+const delta=m=>value(m.captured)+promotionGain(m);
+const make=(g,m)=>g.move(typeof m==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)?{from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]}:m);
+const captures=(g,s)=>g.moves({verbose:true}).filter(m=>m.to===s&&m.captured);
+function turnAs(g,color){const f=g.fen().split(' ');f[1]=color;f[3]='-';return new Chess(f.join(' '))}
+function material(g,c){return g.board().flat().filter(Boolean).reduce((a,p)=>a+(p.color===c?1:-1)*value(p.type),0)}
+// Local exchange game: either side may decline further captures on this square.
+// This intentionally does NOT evaluate quiet moves or threats elsewhere.
+export function exchange(g,s){
+  let best={gain:0,line:[]};
+  for(const m of captures(g,s)){
+    make(g,m);const reply=exchange(g,s);g.undo();
+    const gain=delta(m)-reply.gain;
+    if(gain>best.gain)best={gain,line:[moveUci(m),...reply.line]};
+  }
+  return best;
+}
+function captureResult(g,m){make(g,m);const reply=exchange(g,m.to);g.undo();return {gain:delta(m)-reply.gain,line:[moveUci(m),...reply.line]}}
+function profitable(g,s){return exchange(g,s)}
+function pin(g,target,anchor,attacking){
+  const t=g.get(target),a=g.get(anchor);
+  if(!t||!a||t.color!==a.color||t.color===attacking||target===anchor)return null;
+  let x=files.indexOf(target[0]),y=+target[1],dx=files.indexOf(anchor[0])-x,dy=+anchor[1]-y;
+  if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return null;
+  const sx=Math.sign(dx),sy=Math.sign(dy),diag=!!(dx&&dy);
+  for(let i=1;i<Math.max(Math.abs(dx),Math.abs(dy));i++)if(g.get(files[x+sx*i]+(y+sy*i)))return null;
+  for(let i=1;i<8;i++){
+    const f=x-sx*i,r=y-sy*i;if(f<0||f>7||r<1||r>8)break;
+    const square=files[f]+r,p=g.get(square);if(!p)continue;
+    return p.color===attacking&&(p.type==='q'||p.type===(diag?'b':'r'))?square:null;
+  }
+  return null;
+}
+function mates(g){const found=[];for(const m of g.moves({verbose:true})){make(g,m);const yes=g.isCheckmate();g.undo();if(yes)found.push(moveUci(m))}return found}
+function mateProof(g,attacker,plies,memo){
+  const key=g.fen()+'|'+plies;
+  if(memo.has(key))return memo.get(key);
+  if(g.isCheckmate())return g.turn()!==attacker?[]:null;
+  if(plies<=0||g.isDraw())return null;
+  const attack=g.turn()===attacker;
+  let best=null;
+  for(const m of g.moves()){
+    const move=make(g,m),line=mateProof(g,attacker,plies-1,memo);g.undo();
+    if(line===null){if(!attack){memo.set(key,null);return null}continue}
+    const full=[moveUci(move),...line];
+    if(best===null||(attack?full.length<best.length:full.length>best.length))best=full;
+    if(attack&&full.length===1)break;
+  }
+  memo.set(key,best);return best;
+}
+export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
+  const c=g.turn(),other=enemy(c),goal=task.goal,uci=moveUci(m);
+  const piece=g.get(m.from),category=task.category;
+  const before=category==='advantage'?material(g,c):0;
+  if(category==='safeCapture'||category==='exchange'){
+    if(m.to!==goal.target||!m.captured)return fail('Нужно взять указанную фигуру, а не сделать другой ход.');
+    const result=captureResult(g,m);
+    return result.gain>=goal.gain?pass('Локальный материальный итог: +'+result.gain+'.',result.line):{...fail('Локальный итог размена: '+(result.gain>0?'+':'')+result.gain+'. Нужно не менее +'+goal.gain+'.'),line:result.line};
+  }
+  make(g,m);
+  let result;
+  try{
+    switch(category){
+      case 'fork':{
+        if(piece.type!=='n'||!g.isCheck()||!g.attackers(goal.target,c).includes(m.to)||!g.attackers(goal.king,c).includes(m.to)){result=fail('Конь должен одновременно шаховать короля и нападать на вторую цель.');break}
+        let defense=null,variant=[];
+        for(const reply of g.moves({verbose:true})){
+          make(g,reply);const take=g.moves({square:m.to,verbose:true}).find(x=>x.to===goal.target&&x.captured);g.undo();
+          if(!take){defense=reply;break}
+          if(!variant.length)variant=[moveUci(reply),moveUci(take)];
+        }
+        result=defense?{...fail('Соперник может ответить '+defense.san+' и сорвать вилку.'),line:[uci,moveUci(defense)]}:pass('Обе цели под ударом; после любой защиты от шаха доступно взятие.',[uci,...variant]);break;
+      }
+      case 'pin':{
+        const p=pin(g,goal.target,goal.anchor,c);
+        result=p===m.to&&profitable(g,p).gain===0?pass('Связка создана: '+goal.target+' прикрывает '+goal.anchor+'.',[uci]):fail('Нужна линия через обе цели без промежуточных фигур и без выгодного взятия связывающей фигуры.');break;
+      }
+      case 'unpin':{
+        const p=m.from===goal.piece?m.to:goal.piece,anchor=m.from===goal.anchor?m.to:goal.anchor;
+        if(pin(g,p,anchor,other)){result=fail('Фигура всё ещё связана.');break}
+        const ex=profitable(g,p);result=ex.gain>0?{...fail('Связка снята, но соперник может выиграть материал: '+ex.gain+'.'),line:[uci,...ex.line]}:pass('Связка устранена, и выгодного взятия освобождённой фигуры нет.',[uci]);break;
+      }
+      case 'discovery':
+      case 'discoveryCheck':{
+        const ok=m.from!==goal.slider&&g.attackers(goal.target,c).includes(goal.slider)&&(category!=='discoveryCheck'||g.isCheck());
+        result=ok?pass('Линия открылась: фигура '+goal.slider+' атакует '+goal.target+'.',[uci]):fail('Нужно открыть линию именно указанной неподвижной фигуре.');break;
+      }
+      case 'defense':{
+        const p=m.from===goal.piece?m.to:goal.piece;
+        const ex=profitable(g,p);result=ex.gain>0?{...fail('Соперник всё ещё может выгодно взять фигуру: +'+ex.gain+' по материалу.'),line:[uci,...ex.line]}:pass('После этого хода указанную фигуру нельзя выгодно взять в локальном размене.',[uci]);break;
+      }
+      case 'hanging':{
+        const reply=captures(g,m.to)[0];result=value(m.captured)>=3&&!reply?pass('Ценная фигура взята, немедленного ответного взятия нет.',[uci]):reply?{...fail('Соперник может сразу отбить: '+reply.san+'.'),line:[uci,moveUci(reply)]}:fail('Нужно взять незащищённую фигуру ценностью от трёх пешек.');break;
+      }
+      case 'mate':{
+        const tail=mateProof(g,c,2*remaining-2,memo);
+        result=tail!==null?pass('Форсированный мат: любая легальная защита проигрывает в заданном числе ходов.',[uci,...tail]):fail('После этого хода есть защита или недостаточно ходов для гарантированного мата.');break;
+      }
+      case 'preventMate':
+      case 'backRank':{
+        const reply=mates(g);result=reply.length?{...fail('Соперник всё ещё может поставить мат в один ход.'),line:[uci,reply[0]]}:pass('Ни один легальный ответ соперника не ставит мат в один ход.',[uci]);break;
+      }
+      case 'pawn':{
+        const reply=g.moves({square:goal.target,verbose:true}).find(x=>x.promotion);
+        result=reply?{...fail('Пешка всё ещё может превратиться: '+reply.san+'.'),line:[uci,moveUci(reply)]}:pass('На следующем ходу указанная пешка не может превратиться.',[uci]);break;
+      }
+      case 'advantage':{
+        const reply=captures(g,m.to).find(x=>x.captured==='q');
+        if(piece.type!=='q'||m.captured!=='q'||!reply||before<3){result=fail('Нужно предложить именно размен ферзей при существующем материальном перевесе.');break}
+        make(g,reply);const gain=material(g,c);g.undo();
+        result=gain>=before?pass('После ответного взятия сохраняется материальный перевес +'+gain+'.',[uci,moveUci(reply)]):fail('После размена материальный перевес уменьшается.');break;
+      }
+      default:result=fail('Неизвестный тип задачи.');
+    }
+  }finally{g.undo()}
+  return result;
+}
+export function solve(task,fen=task.fen,remaining=task.goal.moves||1){
+  const g=legalFen(Chess,fen),c=g.turn(),answers={},memo=new Map();
+  if(task.category==='threat'){
+    const opponent=turnAs(g,enemy(c));
+    for(const row of g.board())for(const p of row)if(p&&p.color===c){
+      const ex=profitable(opponent,p.square);
+      answers[p.square]=value(p.type)>=3&&ex.gain>0?pass('На эту фигуру есть выгодное взятие: +'+ex.gain+'.',ex.line):fail('Эту фигуру соперник не может выгодно взять следующим ходом, либо она стоит меньше трёх пешек.');
+    }
+  }else for(const move of g.moves({verbose:true}))answers[moveUci(move)]=checkMove(task,g,move,remaining,memo);
+  const valid=Object.entries(answers).filter(([,r])=>r.ok).map(([key,r])=>({key,...r}));
+  return {answers,valid};
+}
+export function hasInitialThreat(task){
+  const g=legalFen(Chess,task.fen),c=g.turn(),other=enemy(c);
+  if(task.category==='defense'||task.category==='unpin')return task.category==='unpin'?!!pin(g,task.goal.piece,task.goal.anchor,other):profitable(turnAs(g,other),task.goal.piece).gain>0;
+  if(task.category==='preventMate'||task.category==='backRank')return mates(turnAs(g,other)).length>0;
+  if(task.category==='discovery'||task.category==='discoveryCheck')return !g.attackers(task.goal.target,c).includes(task.goal.slider);
+  if(task.category==='pin')return !pin(g,task.goal.target,task.goal.anchor,c);
+  if(task.category==='pawn')return turnAs(g,other).moves({square:task.goal.target,verbose:true}).some(m=>m.promotion);
+  return true;
+}
+export {make};
