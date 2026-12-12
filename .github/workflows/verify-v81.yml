@@ -29,3 +29,4 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gambit-http.log 2>&1 &
           node tests/browser.test.mjs
           node tests/tactics-browser.test.mjs
+          node tests/legacy-browser.test.mjs

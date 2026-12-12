@@ -35,6 +35,16 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.reload();await tab('tactics');await ready();
     assert.equal(await page.locator('#taTotal').textContent(),'4/34');
     await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.ok(await page.evaluate(()=>document.querySelector('#gTactics').getBoundingClientRect().width>900));
+    // Leave during the opponent's animation, then verify the task has been restarted.
+    await choose('mate','mate-2a');await page.emulateMedia({reducedMotion:'no-preference'});
+    const interrupted=await page.evaluate(()=>new Promise(resolve=>{
+      const board=document.querySelector('#taBoard'),history=document.querySelector('#taHistory');let first=false;
+      const ob=new MutationObserver(()=>{if(board.querySelector('.motion-layer')){first=true;if(history.textContent.trim().split(/\s+/).length>=3){ob.disconnect();clearTimeout(timer);document.querySelector('#gTabs button[data-tab="train"]').click();resolve(true)}}});
+      const timer=setTimeout(()=>{ob.disconnect();resolve(false)},4000);ob.observe(board,{childList:true,subtree:true});
+      board.querySelector('[data-pos=e1]').click();board.querySelector('[data-pos=f2]').click();
+    }));assert.equal(interrupted,true);
+    await tab('tactics');await ready();assert.equal(await page.locator('#taHistory').textContent(),'Ходы: —');
     assert.deepEqual(errors,[]);console.log(name,'tactics, alternative moves, preview, mate sequence, progress and legacy passed');
   }finally{await b.close()}
 }

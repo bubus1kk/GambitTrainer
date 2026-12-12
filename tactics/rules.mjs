@@ -114,10 +114,10 @@ export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
         result=reply?{...fail('Пешка всё ещё может превратиться: '+reply.san+'.'),line:[uci,moveUci(reply)]}:pass('На следующем ходу указанная пешка не может превратиться.',[uci]);break;
       }
       case 'advantage':{
-        const reply=captures(g,m.to).find(x=>x.captured==='q');
-        if(piece.type!=='q'||m.captured!=='q'||!reply||before<3){result=fail('Нужно предложить именно размен ферзей при существующем материальном перевесе.');break}
-        make(g,reply);const gain=material(g,c);g.undo();
-        result=gain>=before?pass('После ответного взятия сохраняется материальный перевес +'+gain+'.',[uci,moveUci(reply)]):fail('После размена материальный перевес уменьшается.');break;
+        const replies=captures(g,m.to).filter(x=>x.captured==='q');
+        if(piece.type!=='q'||m.captured!=='q'||!replies.length||before<3){result=fail('Нужно предложить именно размен ферзей при существующем материальном перевесе.');break}
+        let worst=null;for(const reply of replies){make(g,reply);const gain=material(g,c);g.undo();if(!worst||gain<worst.gain)worst={gain,reply}}
+        result=worst.gain>=before?pass('После любого немедленного ответного взятия ферзя сохраняется материальный перевес +'+worst.gain+'.',[uci,moveUci(worst.reply)]):fail('После размена материальный перевес уменьшается.');break;
       }
       default:result=fail('Неизвестный тип задачи.');
     }
