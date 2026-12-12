@@ -144,7 +144,7 @@ export const TASKS=[
     "id": "defense-1",
     "category": "defense",
     "level": 1,
-    "fen": "3r3k/8/8/8/3Q4/8/8/K7 w - - 0 1",
+    "fen": "3r4/7k/8/8/3Q4/8/8/K7 w - - 0 1",
     "example": "d4d8",
     "prompt": "Спаси ферзя d4 от выгодного взятия.",
     "hint": "Проверь, можно ли взять нападающую ладью или уйти.",
