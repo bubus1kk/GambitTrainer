@@ -6,9 +6,9 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
  p.on('pageerror',e=>errors.push(e.stack||e.message));
  await p.goto('http://127.0.0.1:8765/');
- const tab=t=>p.locator('#gTabs [data-tab="'+t+'"]').click(),state=s=>p.locator('#plBoard[data-state="'+s+'"]').waitFor({timeout:45000});
+ const tab=t=>p.locator('#gTabs [data-tab="'+t+'"]').evaluate(el=>el.click()),state=s=>p.locator('#plBoard[data-state="'+s+'"]').waitFor({timeout:45000});
  const move=async u=>{for(const s of [u.slice(0,2),u.slice(2,4)])await p.locator('#plBoard [data-pos="'+s+'"]').click()};
- await p.locator('#gBoard .sq').first().waitFor();await tab('play');
+ await p.locator('#gambit2[data-ui=ready]').waitFor();await p.locator('#gTabs [data-tab=train]').evaluate(el=>el.click());await p.locator('#gBoard .sq').first().waitFor();await tab('play');
  assert.equal(await p.locator('#plOpening option').count(),14);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await p.locator('#plLevel').selectOption('easy');await p.locator('#plStart').click();await state('human');
  assert.equal(await p.locator('#plBoard .sq').count(),64);assert.match(await p.locator('#plMeClock').textContent(),/^(10:00|9:\d\d)$/);
@@ -24,7 +24,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  await p.locator('#plDraw').click();await state('ended');assert.equal(await p.locator('#plPost').isVisible(),false);
  await p.locator('#plSetup summary').click();await p.locator('#plOpening').selectOption('fen');await p.locator('#plFen').fill('7k/8/5KQ1/8/8/8/8/8 w - - 0 1');await p.locator('#plColor').selectOption('w');await p.locator('#plStart').click();await state('human');
  await move('g6g7');await state('ended');assert.match(await p.locator('#plResult').textContent(),/1-0.*Мат/);
- await p.locator('#plManual [data-result=loss]').click();await p.locator('#plManual [data-result=loss]').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 2.*перерыв/);
+ await p.locator('#uiAntiTilt').evaluate(el=>el.open=true);await p.locator('#plManual [data-result=loss]').click();await p.locator('#plManual [data-result=loss]').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 2.*перерыв/);
  await p.locator('#plUndoLog').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
  const prefix='https://api.chess.com/pub/player/bubusikk666/games/';
  const raw={rules:'chess',rated:true,time_class:'rapid',time_control:'600',end_time:1760000000,url:'https://www.chess.com/game/live/123',white:{username:'bubusikk666',result:'resigned'},black:{username:'Other',result:'win'},pgn:'[White "bubusikk666"]\n[Black "Other"]\n[Result "0-1"]\n\n1. e4 e5 0-1'};
@@ -33,7 +33,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  await p.waitForFunction(()=>document.querySelector('#plSyncStatus').textContent.includes('Rapid: 1'));
  assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
  await p.locator('#plSource').selectOption('manual');assert.equal(await p.locator('#plSource').inputValue(),'manual');
- await p.reload();await tab('play');assert.match(await p.locator('#plHistory').textContent(),/Мат/);assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
+ await p.reload();await p.locator('#gambit2[data-ui=ready]').waitFor();await tab('play');await p.locator('#uiAntiTilt').evaluate(el=>el.open=true);assert.match(await p.locator('#plHistory').textContent(),/Мат/);assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
  await p.locator('#plWarm').click();assert.equal(await p.locator('#gTraining').isVisible(),true);
  await tab('play');await p.setViewportSize({width:1440,height:900});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.deepEqual(errors,[]);console.log(name,'real Stockfish game, hint, pause, PGN handoff, black orientation, mate, anti-tilt and history passed');

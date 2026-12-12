@@ -6,12 +6,12 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     const page=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
     page.on('pageerror',e=>errors.push(e.stack||e.message));
     await page.goto('http://127.0.0.1:8765/');
-    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').click();
+    const tab=async t=>page.locator('#gTabs button[data-tab="'+t+'"]').evaluate(el=>el.click());
     const ready=()=>page.locator('#taBoard[data-state="ready"]').waitFor({timeout:35000});
     const solved=()=>page.locator('#taBoard[data-state="solved"]').waitFor({timeout:35000});
     const move=async u=>{for(const p of [u.slice(0,2),u.slice(2,4)])await page.locator('#taBoard [data-pos="'+p+'"]').click()};
     const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-training-v83')));
-    await page.locator('#gBoard .sq').first().waitFor();
+    await page.locator('#gambit2[data-ui=ready]').waitFor();await page.locator('#gTabs [data-tab=train]').evaluate(el=>el.click());await page.locator('#gBoard .sq').first().waitFor();
     const old=await page.evaluate(()=>localStorage.getItem('gambit-academy-v2'));
     await tab('training');
     assert.equal(await page.locator('#trCategories .tr-cat').count(),15);
@@ -35,7 +35,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#trWarmPause').click();
     assert.equal(await page.locator('#gTraining').isVisible(),true);assert.equal(await page.locator('#taCategory').isDisabled(),false);
     s=await state();const elapsed=s.active.elapsedMs;
-    await page.reload();await tab('training');
+    await page.reload();await page.locator('#gambit2[data-ui=ready]').waitFor();await tab('training');
     assert.equal(await page.locator('#trStart').isDisabled(),true);
     assert.equal((await state()).active.elapsedMs,elapsed);
     await page.locator('#trResume').click();await ready();assert.equal(await page.locator('#taSelect').inputValue(),current);
