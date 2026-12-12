@@ -35,3 +35,13 @@ test('quiet pawn move can explain concrete center control even if already defend
  const p='[Result "1-0"]\n\n1. e4 c6 1-0';
  assert.match(explain(p,2,cp(20,'c7c6'),cp(20,'d2d4')).reason,/центральное поле d5/);
 });
+
+test('saving an attacked piece is explained without inventing a capture',()=>{
+ const p='[SetUp "1"]\n[FEN "3r3k/8/8/8/8/8/3Q4/K7 w - - 0 1"]\n[Result "1-0"]\n\n1. Qc2 1-0';
+ assert.match(explain(p,1,cp(400,'d2c2'),cp(400,'h8g7')).reason,/d2.*под нападением.*c2/);
+});
+test('a positive material change is stated only for a legal calculated continuation',()=>{
+ const p='[SetUp "1"]\n[FEN "3r3k/8/8/8/8/8/3Q4/K7 w - - 0 1"]\n[Result "1-0"]\n\n1. Qxd8+ Kg7 1-0';
+ const x=explain(p,1,cp(400,'d2d8'),cp(900,'h8g7',['h8g7']));
+ assert.match(x.reason,/материальный баланс улучшается на 5 пешек/);
+});

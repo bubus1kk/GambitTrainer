@@ -8,7 +8,6 @@ const subject={p:'пешка',n:'конь',b:'слон',r:'ладья',q:'фер
 const values={p:1,n:3,b:3,r:5,q:9,k:0};
 const other=c=>c==='w'?'b':'w';
 const pieces=g=>g.board().flat().filter(Boolean);
-const signed=(g,c)=>material(g).balance*(c==='w'?1:-1);
 const center=['d4','e4','d5','e5'];
 const number=n=>String(n.toFixed(2)).replace('.',',');
 const squares=s=>s.join(', ');
@@ -32,10 +31,11 @@ function facts(before,after,m){
  if(m.promotion)add('Пешка превращается в '+acc[m.promotion]+' на '+m.to+'.');
  if(m.flags.includes('k')||m.flags.includes('q'))add('Рокировка уводит короля с центральной вертикали и выводит ладью ближе к центру.');
  if(before.isCheck())add('Ход устраняет шах своему королю.');
- if(m.captured)add('Ход берёт '+acc[m.captured]+' на '+m.to+(m.flags.includes('e')?' взятием на проходе':'')+'.');
+ if(m.captured)add('Взятие '+genitive[m.captured]+' на '+m.to+(m.flags.includes('e')?' взятием на проходе':'')+'.');
  if(after.isCheck())add('Ход даёт шах — соперник обязан защищаться.');
  if(!m.captured&&['n','b'].includes(m.piece)&&m.from[1]===(c==='w'?'1':'8')&&m.to[1]!==m.from[1]&&('n'===m.piece?['b','g']:['c','f']).includes(m.from[0]))add('Ход выводит '+acc[m.piece]+' с начальной клетки '+m.from+' на '+m.to+' и вводишь фигуру в игру.');
  if(p&&old){
+  if(m.piece!=='k'&&before.isAttacked(m.from,other(c))&&!after.isAttacked(m.to,other(c)))add('На '+m.from+' фигура была под нападением. На '+m.to+' соперник больше не атакует её напрямую.');
   const targets=pieces(after).filter(x=>x.color!==c&&x.type!=='k'&&attack(after,{...p,square:m.to},x.square)&&!attack(before,{...old,square:m.from},x.square)).sort((a,b)=>values[b.type]-values[a.type]);
   if(targets.length)add('С '+m.to+' '+subject[p.type]+' теперь атакует '+targets.slice(0,2).map(x=>acc[x.type]+' на '+x.square).join(' и ')+'. Это угроза, а не гарантированное взятие.');
   const saved=pieces(before).filter(x=>x.color===c&&x.type!=='k'&&before.isAttacked(x.square,other(c))&&after.get(x.square)?.color===c&&!after.isAttacked(x.square,other(c)));
@@ -108,6 +108,9 @@ export function explainPosition(record,results,i,r){
   if(f.length)reason=f.slice(0,2).join(' ');
   else reason='Ход перемещает '+acc[m.piece]+' с '+m.from+' на '+m.to+'. Движок не видит существенного ухудшения, но конкретный тактический или позиционный мотив по доступным данным не установлен.';
   const reply=actual.moves[1];
+  const k=actual.moves.length-actual.moves.length%2,sign=m.color==='w'?1:-1;
+  const gain=k>=2?(actual.balances[k]-actual.balances[0])*sign:0;
+  if(gain>=1&&!after.isCheckmate()&&!after.isStalemate())reason+=' В показанном продолжении после '+k+' полуходов материальный баланс улучшается на '+gain+' '+(gain===1?'пешку':gain>=2&&gain<=4?'пешки':'пешек')+'.';
   if(reply?.captured&&actual.moves[2]?.captured&&actual.moves[2].to===reply.to)reason+=' В расчётной линии соперник отвечает взятием '+reply.san+', после чего возможен ответ '+actual.moves[2].san+'.';
   else if(reply?.captured&&!after.isCheckmate())reason+=' Учитывай возможное взятие '+reply.san+' в продолжении движка.';
   if(!after.isCheckmate()&&!after.isStalemate()&&f.length)detail=r.level==='best'?'Это признаки позиции; точный вклад каждого из них в оценку движка неизвестен.':'Ход сохраняет оценку в пределах учебного допуска.';
