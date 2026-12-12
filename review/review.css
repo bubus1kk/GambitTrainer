@@ -22,3 +22,62 @@
 #gambit2 #rvPromotion{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:95vw}
 @media(min-width:850px){#gambit2 .rv-layout{grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:24px;align-items:start}#gambit2 .rv-board-zone{max-width:650px;width:100%;justify-self:center}#gambit2 .rv-panel{background:var(--surface);border:1px solid var(--line);padding:19px;border-radius:16px}}
 @media(max-width:849px){#gambit2 #gTabs button{font-size:10px}#gambit2 .rv-board-zone .buttons button{padding:6px 3px}}
+
+/* 9.3 compact review workspace */
+#gambit2 #rvMain{min-width:0;scroll-margin-top:12px}
+#gambit2 #rvMeta{font-size:11px;line-height:1.35;margin:3px 0 8px;overflow-wrap:anywhere}
+#gambit2 .rv-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:0 0 2px}
+#gambit2 #rvChart{background:var(--surface);border-radius:8px;padding:2px 4px;min-width:0}
+#gambit2 #rvChart svg{max-height:110px}
+#gambit2 #rvChart .rv-gridline{stroke:var(--line)}
+#gambit2 #rvChart .rv-zero{stroke:var(--mut);stroke-dasharray:3 3}
+#gambit2 #rvChart .rv-eval-line{stroke:var(--accent)}
+#gambit2 #rvChart .rv-playhead{stroke:var(--ink);stroke-width:1.5}
+#gambit2 #rvChart .rv-inaccuracy,#gambit2 [data-level=inaccuracy]{--rv-level:#d4ad55}
+#gambit2 #rvChart .rv-mistake,#gambit2 [data-level=mistake]{--rv-level:#e18b4d}
+#gambit2 #rvChart .rv-blunder,#gambit2 [data-level=blunder]{--rv-level:#d96b70}
+#gambit2 [data-level=best]{--rv-level:var(--accent)}
+#gambit2 #rvChart svg :is(circle,text):is(.rv-inaccuracy,.rv-mistake,.rv-blunder){fill:var(--rv-level);cursor:pointer}
+#gambit2 #rvChart circle[data-error]{stroke:var(--surface);stroke-width:1.3}
+#gambit2 .rv-keybar,#gambit2 .rv-action-row{display:flex;align-items:center;gap:6px;margin:6px 0}
+#gambit2 .rv-keybar button,#gambit2 .rv-action-row button,#gambit2 .rv-filters button,#gambit2 #rvErrorClose{min-width:0;min-height:44px;background:var(--raised);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:6px 9px;font-size:13px;overflow-wrap:normal;word-break:normal;line-height:1.2}
+#gambit2 .rv-keybar button:first-child,#gambit2 .rv-keybar button:last-child{flex:0 0 44px}
+#gambit2 #rvErrorOpen,#gambit2 .rv-action-row button{flex:1}
+#gambit2 #rvMoves{position:relative;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;gap:4px;padding:3px 0;scrollbar-width:thin;margin:4px 0}
+#gambit2 #rvMoves button{flex:none;white-space:nowrap;color:var(--rv-level,var(--ink));min-height:36px;font-size:12px}
+#gambit2 #rvMoves button.on{background:var(--raised);color:var(--rv-level,var(--accent));border-color:var(--rv-level,var(--accent))}
+#gambit2 .rv-current{padding:10px 0;border-bottom:1px solid var(--line)}
+#gambit2 .rv-current-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+#gambit2 .rv-verdict{color:var(--rv-level,var(--ink));font-size:17px;font-weight:650;margin-top:3px}
+#gambit2 #rvReason{font-size:13px;line-height:1.38;margin:4px 0}
+#gambit2 #rvBest,#gambit2 #rvPv{font-size:12px;line-height:1.35;overflow-wrap:anywhere;margin:3px 0}
+#gambit2 #rvBoard .rv-square-mark{position:absolute;z-index:3;top:2px;right:2px;color:#151618;background:var(--rv-level);font-size:11px;font-weight:800;border-radius:50%;min-width:19px;height:19px;display:grid;place-items:center;pointer-events:none}
+#gambit2 #rvErrorDialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(94vw,480px);max-width:94vw;max-height:80vh;max-height:80dvh;padding:14px;overflow:auto}
+#gambit2 #rvErrorDialog::backdrop{background:#0009}
+#gambit2 .rv-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#gambit2 .rv-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+#gambit2 .rv-filters button{color:var(--rv-level,var(--ink));padding:5px 2px}
+#gambit2 .rv-filters button[aria-pressed=true]{border-color:var(--rv-level,var(--accent))}
+#gambit2 #rvErrorList{max-height:42vh;overflow-y:auto;overscroll-behavior:contain}
+#gambit2 #rvErrorList .rv-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px}
+#gambit2 #rvErrorList button{font-size:12px;padding:5px}
+#gambit2 .rv-sr{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#gambit2 #rvStatus{min-height:0;font-size:12px;margin:3px 0}
+#gambit2 #rvProgress{height:5px}
+#gambit2 #rvWorkspace{overflow-anchor:none}
+@media(min-width:850px){#gambit2 #rvMain{position:sticky;top:12px;align-self:start}}
+@media(max-width:849px){
+ #gambit2 #gReview .rv-layout{gap:4px}
+ #gambit2 #gReview .rv-board-zone .buttons{margin:4px 0}
+ #gambit2 #gReview .rv-board-zone .buttons button{min-height:44px}
+ #gambit2 #rvChart svg{height:72px;width:100%}
+ #gambit2 #rvImport{margin:4px 0}
+ #gambit2 #rvMain .desktop-label{padding:0 0 3px;font-size:11px}
+ #gambit2 #gReview .rv-heading:has(+ #rvImport:not([open])){display:none}
+ #gambit2 #rvMain .analysis-board-wrap{max-width:min(100%,440px);margin:auto}
+ #gambit2 #rvMain .rv-keybar{margin:3px 0}
+ #gambit2 #rvCurrent{padding:4px 0}
+ #gambit2 #rvCurrent .rv-action-row{margin:4px 0}
+ #gambit2 #rvErrorList .rv-item{grid-template-columns:minmax(0,1fr) auto}
+ #gambit2 #rvErrorList .rv-item button:last-child{grid-column:2}
+}

@@ -5,7 +5,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   const p=await b.newPage({viewport:{width:393,height:852},reducedMotion:'reduce'}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{if(!localStorage.getItem('gambit-generated-v91'))localStorage.setItem('gambit-generated-v91',JSON.stringify({counts:{mate:{solved:7,pure:4,wrong:2,hints:1}},recent:[],difficulty:{fork:{level:1,clean:4,errors:0}},modes:{},byLevel:{}}))});
-  await p.goto('http://127.0.0.1:8765/release-920.html');await p.locator('#gambit2[data-ui=ready]').waitFor();
+  await p.goto('http://127.0.0.1:8765/release-930.html');await p.locator('#gambit2[data-ui=ready]').waitFor();
   const ready=()=>p.locator('#taBoard[data-state=ready]').waitFor({timeout:35000}),read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('gambit-generated-v91')));
   const open=async()=>{await p.locator('#uiNav [data-route=learnHub]').click();await p.locator('#gLearnHub [data-route=practiceFork]').click();await ready()};
   const key=async good=>p.evaluate(async good=>{const state=JSON.parse(localStorage.getItem('gambit-generated-v91')),fen=state.recent.at(-1),{TASKS}=await import('/tactics/data.mjs'),{Chess}=await import('/vendor/chess/chess.mjs'),{solve}=await import('/tactics/rules.mjs');const g=new Chess(fen),turn=g.turn(),pieces=g.board().flat().filter(Boolean),king=pieces.find(x=>x.color!==turn&&x.type==='k').square;for(const seed of TASKS.filter(t=>t.category==='fork')){for(const target of pieces.filter(x=>x.color!==turn&&['q','r'].includes(x.type))){const r=solve({...seed,fen,goal:{king,target:target.square}});if(r.valid.length)return good?r.valid[0].key:Object.keys(r.answers).find(k=>!r.answers[k].ok)}}throw Error('No fork')},good);
