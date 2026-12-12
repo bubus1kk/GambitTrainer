@@ -30,7 +30,16 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#rvVariant').click();assert.ok(await page.locator('#rvBoard [data-pos=g2]').evaluate(el=>!!el.querySelector('svg')));await page.locator('#rvVarReturn').click();assert.ok(await page.locator('#rvBoard [data-pos=g4]').evaluate(el=>!!el.querySelector('svg')));
     await page.locator('#rvFirst').click();await page.locator('#rvErrNext').scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>scrollY);await page.locator('#rvErrNext').click();assert.ok(Math.abs(await page.evaluate(()=>scrollY)-scroll)<150,'inline error navigation must not scroll after the button is in view');assert.match(await page.locator('#rvVerdict').textContent(),/Зевок|Ошибка|Неточность/);
     await page.locator('#rvErrorOpen').click();await page.locator('#rvErrorFilters [data-level=blunder]').click();await page.locator('#rvErrorList [data-error-ply="3"]').click();assert.equal(await page.locator('#rvErrorDialog').isVisible(),false);assert.match(await page.locator('#rvPly').textContent(),/g4/);
-    for(const width of [320,393,430,768,1440]){await page.setViewportSize({width,height:852});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const r=await page.evaluate(()=>({chart:document.querySelector('#rvChart').getBoundingClientRect().top,board:document.querySelector('#rvBoard').getBoundingClientRect().top,nav:document.querySelector('.rv-keybar').getBoundingClientRect().top}));assert.ok(r.chart<r.board&&r.board<r.nav)}await page.setViewportSize({width:390,height:844});
+    for(const width of [320,393,430,768,850,1024,1440]){
+      await page.setViewportSize({width,height:852});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      const r=await page.evaluate(()=>{const q=s=>document.querySelector(s),box=s=>q(s).getBoundingClientRect();return {chart:box('#rvChart').top,board:box('#rvBoard').top,boardRight:box('#rvBoard').right,nav:box('.rv-control-deck').top,navLeft:box('.rv-control-deck').left,inside:['rvMoves','rvNext','rvErrNext','rvFlip'].every(id=>q('#rvSide').contains(q('#'+id))),moves:getComputedStyle(q('#rvMoves')).overflowY,rows:q('#rvMoves').querySelectorAll('.rv-move-row').length,columns:getComputedStyle(q('.rv-move-row')).gridTemplateColumns,reason:box('#rvCurrent').top}});
+      assert.ok(r.inside&&r.rows===2&&r.chart<r.board,JSON.stringify(r));
+      if(width>=850){assert.ok(r.navLeft>=r.boardRight-1&&r.moves==='auto'&&r.columns.split(' ').length===3,JSON.stringify(r))}
+      else assert.ok(r.board<r.nav&&r.nav<r.reason,JSON.stringify(r));
+      await page.locator('#rvFirst').click();await page.locator('#rvNext').click();assert.match(await page.locator('#rvPly').textContent(),/f3/);
+      await page.locator('#rvMoves button[data-ply="3"]').click();assert.match(await page.locator('#rvPly').textContent(),/g4/);
+    }await page.setViewportSize({width:390,height:844});
     await page.locator('#rvErrorOpen').click();await page.locator('#rvMistakes').click();await page.locator('#rvErrorClose').click();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit-review-v82')));
     const item=saved.find(x=>x.played==='g2g4');assert.ok(item);
@@ -52,6 +61,22 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#rvBudget').selectOption('deep');
     const stopped=await page.evaluate(()=>{document.querySelector('#rvAnalyze').click();const active=!document.querySelector('#rvStop').disabled;document.querySelector('#rvStop').click();return active});
     assert.equal(stopped,true);assert.match(await page.locator('#rvStatus').textContent(),/остановлен/);
+    // A long legal game verifies independent move-list scrolling and both viewport layouts.
+    await page.setViewportSize({width:1440,height:900});
+    await page.locator('#rvImport summary').click();
+    await page.locator('#rvPgn').fill('[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. Nc3 Qc7 13. Be3 Bb7 14. Rc1 Rfe8 15. a3 Bf8 16. Ba2 h6 1-0');
+    await page.locator('#rvLoadPgn').click();await page.waitForFunction(()=>document.querySelector('#rvMoves [data-ply="32"]'));
+    assert.equal(await page.locator('#rvFirst').isDisabled(),true,'import opens at the initial position');await page.locator('#rvLast').scrollIntoViewIfNeeded();
+    const beforeScroll=await page.evaluate(()=>scrollY);
+    await page.locator('#rvLast').click();assert.match(await page.locator('#rvPly').textContent(),/h6/);
+    const list=page.locator('#rvMoves');
+    assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollTop>0));
+    assert.ok(await list.evaluate(el=>{const b=el.querySelector('[aria-current=step]').getBoundingClientRect(),r=el.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1}));
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-beforeScroll)<80);
+    await page.locator('#rvFirst').click();assert.ok(await list.evaluate(el=>el.scrollTop<5));
+    await page.setViewportSize({width:393,height:852});
+    await page.locator('#rvLast').click();assert.ok(await list.evaluate(el=>el.scrollWidth>el.clientWidth&&el.scrollLeft>0));
+    await page.locator('#rvFirst').click();assert.ok(await list.evaluate(el=>el.scrollLeft<5));
     await tab('train');assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),legacy);
     await page.reload();await page.locator('#gambit2[data-ui=ready]').waitFor();await tab('review');assert.match(await page.locator('#rvCollection').textContent(),/g4/);
     await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
