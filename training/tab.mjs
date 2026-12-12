@@ -1,6 +1,7 @@
 import {TASKS,CATEGORIES} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
 import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=920';
+import {difficulty} from '../tactics/difficulty.mjs?v=920';
 import {read as readPersonal} from '../review/collection.mjs';
 import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily} from './model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
@@ -67,7 +68,7 @@ function renderDashboard(){
     if(r.weak)heading.classList.add('tr-weak');
     const rate=r.recent.length?r.clean+'/'+r.recent.length+' чистых':'нет новых попыток';
     details.append(heading,element('div','Решено '+r.solved+'/'+r.total+' · ошибок '+r.wrong+' · к повторению '+r.due,'mut'),element('div',rate+' · уровень: '+levelNames[r.targetLevel]+(r.weak?' · слабая сторона':r.recent.length<3?' · мало данных':''),'mut'));
-    const gen=generated.counts[id];if(gen?.solved||gen?.wrong)details.append(element('div','Новые позиции: '+(gen.solved||0)+' решено · '+(gen.wrong||0)+' ошибок','mut'));
+    const gen=generated.counts[id],d=difficulty(generated,id);if(gen?.solved||gen?.wrong){details.append(element('div','Новые позиции: '+(gen.solved||0)+' решено · '+(gen.wrong||0)+' ошибок','mut'));details.append(element('div','Адаптивный уровень: '+['','лёгкий','средний','сложный'][d.level],'mut'));for(const n of [1,2,3]){const r=generated.byLevel?.[id]?.[n];if(r)details.append(element('div',['','Лёгкие','Средние','Сложные'][n]+': '+r.clean+' чистых · '+r.error+' с ошибкой · '+r.assisted+' с подсказкой · '+r.skip+' пропусков','mut'))}}
     const btn=element('button','Тренировать');btn.type='button';btn.onclick=()=>{root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:id}}));navigate('tactics')};
     row.append(details,btn);categories.append(row);
   }

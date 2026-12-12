@@ -5,7 +5,7 @@ import {GENERATED_KEY,readGenerated,generatedEvent,totals} from './generated-pro
 import {difficulty,modeFor,setMode,recordOutcome,requestedLevel,chooseCategory as choosePracticeCategory} from './difficulty.mjs?v=920';
 
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id),board=$('taBoard');
-const files='abcdefgh',levels={1:'Лёгкая',2:'Средняя',3:'Трудная'},names={P:'пешка',N:'конь',B:'слон',R:'ладья',Q:'ферзь',K:'король'};
+const files='abcdefgh',levels={1:'Лёгкая',2:'Средняя',3:'Сложная'},names={P:'пешка',N:'конь',B:'слон',R:'ладья',Q:'ферзь',K:'король'};
 const categoryName=id=>CATEGORIES.find(c=>c[0]===id)?.[1]||id;
 let Chess,art,task,game,player='w',active=false,loading=null,selected='',last=[],remaining=1,solution=null,initialSolutions=null,assisted=false,mistake=false,done=false,moving=false,serial=0,worker=null,workerTimer=null,pendingPromotion=null,mark=null,variants=null,preview=null,storage=null,restartOnResume=false,trainingLock=false,requested=null;
 try{storage=localStorage}catch{}
@@ -14,7 +14,7 @@ let attempt=null;
 $('taLevel').value=modeFor(generated,'all');
 function closeAttempt(outcome){if(!attempt||attempt.settled)return;attempt.settled=true;generated=recordOutcome(generated,attempt.category,attempt.level,outcome,attempt.adaptive);saveGenerated()}
 function abandonAttempt(){if(attempt&&!attempt.settled)closeAttempt(attempt.mistake?'error':attempt.assisted?'assisted':'skip');attempt=null}
-function difficultyUI(){const a=$('taLevel');a.querySelector('[value=adaptive]').disabled=!continuous;a.querySelector('[value=all]').hidden=continuous;if(continuous&&a.value==='all')a.value=modeFor(generated,$('taCategory').value);if(!continuous&&a.value==='adaptive')a.value='all';$('taDifficultyStatus').textContent=continuous&&a.value==='adaptive'?(task?.generated?'Адаптивно: '+levels[difficulty(generated,task.category).level]+' · '+difficulty(generated,task.category).clean+'/5 чистых · '+difficulty(generated,task.category).errors+'/2 с ошибками':'Начальный уровень подбирается для каждой категории.'):' ';}
+function difficultyUI(){const a=$('taLevel');a.querySelector('[value=adaptive]').disabled=!continuous;a.querySelector('[value=all]').hidden=continuous;if(continuous&&a.value==='all')a.value=modeFor(generated,$('taCategory').value);if(!continuous&&a.value==='adaptive')a.value='all';$('taDifficultyStatus').textContent=continuous&&a.value==='adaptive'?(task?.generated?'Адаптивно: '+levels[difficulty(generated,task.category).level]+' · '+difficulty(generated,task.category).clean+'/5 чистых · '+difficulty(generated,task.category).errors+'/2 с ошибками':'Уровень подбирается для каждой категории.') : continuous?'Выбран уровень: '+levels[Number(a.value)]:'';}
 function saveGenerated(){try{storage.setItem(GENERATED_KEY,JSON.stringify(generated))}catch{storage=null}}
 function stopAuto(){clearTimeout(autoTimer);autoTimer=null;$('taHold').classList.add('hidden')}
 function modeUI(){difficultyUI();$('taContinuous').checked=continuous;$('uiTacticPicker').classList.toggle('hidden',continuous||trainingLock);$('taReview').disabled=continuous||trainingLock;$('taHold').classList.add('hidden')}
@@ -244,9 +244,9 @@ function openRequested(){
 }
 async function activate(detail){
   active=true;art=detail;
-  if(Chess){if(openRequested()||chooseCategory())return;if(task){if(restartOnResume){start(task);return}draw();if(!solution&&!done)compute()}else if(continuous)nextGenerated();else rebuild('defense-1');return}
+  if(Chess){if(openRequested()||chooseCategory()||generating)return;if(task){if(restartOnResume){start(task);return}draw();if(!solution&&!done)compute()}else if(continuous)nextGenerated();else rebuild('defense-1');return}
   if(!loading){message('Загружаю шахматные правила…');loading=import('../vendor/chess/chess.mjs').then(m=>{Chess=m.Chess}).finally(()=>{loading=null})}
-  try{await loading;if(active&&!openRequested()&&!chooseCategory()&&!task){if(continuous)nextGenerated();else rebuild('defense-1')}}catch{if(active)message('Не удалось загрузить шахматные правила.','bad')}
+  try{await loading;if(active&&!openRequested()&&!chooseCategory()&&!task&&!generating){if(continuous)nextGenerated();else rebuild('defense-1')}}catch{if(active)message('Не удалось загрузить шахматные правила.','bad')}
 }
 for(const [id,title] of CATEGORIES){const o=document.createElement('option');o.value=id;o.textContent=title;$('taCategory').append(o)}
 $('taCategory').onchange=()=>{if(continuous)$('taLevel').value=modeFor(generated,$('taCategory').value);if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
