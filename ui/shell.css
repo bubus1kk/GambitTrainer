@@ -262,3 +262,18 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 
 #gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:row}
 @media(max-width:360px){#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:column}}
+
+/* 9.0.2 release: keep labels unbroken and remove the heavy active-tab tile. */
+#gambit2 #plManual:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#gambit2 #plManual button{min-width:0;white-space:nowrap;word-break:normal;overflow-wrap:normal;min-height:44px;font-size:13px;font-weight:600;line-height:1.2;padding:8px 4px;display:flex;align-items:center;justify-content:center;gap:5px}
+#gambit2 #plManual .lucide{width:16px;height:16px}
+#gambit2 #plManual #plUndoLog{flex-direction:row}
+@media(max-width:1099px){
+ #gambit2[data-ui=ready] #uiNav{padding-top:3px;padding-bottom:max(4px,env(safe-area-inset-bottom));gap:2px}
+ #gambit2 #uiNav button{min-height:46px;padding:4px 2px;gap:3px;border-radius:0;white-space:nowrap;font-size:11px;line-height:1.15}
+ #gambit2 #uiNav button[aria-current=page]{background:transparent;color:var(--accent);font-weight:650}
+ #gambit2 #uiNav button svg.lucide{width:20px;height:20px}
+ #gambit2 #uiNav button span{max-width:100%;overflow-wrap:normal;word-break:normal}
+ #gambit2[data-ui=ready][data-focus=off]{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){#gambit2 #uiNav button{font-size:10px}#gambit2 #plManual button{font-size:12px}}

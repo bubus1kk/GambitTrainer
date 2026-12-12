@@ -1,0 +1,30 @@
+name: Verify public 9.0.2 delivery
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch actual public HTML and CSS
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://bubus1kk.github.io/GambitTrainer
+          for i in $(seq 1 24); do
+            if curl -fsSL --max-time 10 "$base/release-902.html" -o /tmp/gambit-release.html &&
+               grep -q 'name="gambit-release" content="9.0.2"' /tmp/gambit-release.html &&
+               grep -q 'lucide-gamepad-2' /tmp/gambit-release.html &&
+               curl -fsSL --max-time 10 "$base/ui/shell.css?v=902" -o /tmp/gambit-release.css &&
+               grep -Fq '#gambit2 #plManual:not(.hidden)' /tmp/gambit-release.css; then
+              echo 'Public release 9.0.2 HTML and CSS verified'
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Public release not independently confirmed'
+          exit 1
