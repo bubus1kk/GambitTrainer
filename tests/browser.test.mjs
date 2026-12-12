@@ -1,5 +1,10 @@
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const legacy=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const data=name=>runInNewContext(new RegExp('const '+name+'=(\\[[\\s\\S]*?\\]);').exec(legacy)[1],{}, {timeout:1000});
+const L=data('L'),M=data('M'),F=data('F');
 const url='http://127.0.0.1:8765/';
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   const browser=await type.launch({headless:true});
@@ -52,6 +57,18 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('#anReset').click();
     const motion=await page.evaluate(()=>{document.querySelector('#anBoard [data-pos=e2]').click();document.querySelector('#anBoard [data-pos=e4]').click();return !!document.querySelector('#anBoard .motion-layer')});
     assert.equal(motion,true);await page.locator('#anBoard .motion-layer').waitFor({state:'detached'});
+    // Regression: complete every original scripted lesson and tactical exercise.
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const choose=async(id,value)=>page.locator('#'+id).selectOption(String(value));
+    const move=async(id,m)=>page.evaluate(({id,m})=>{const cell=p=>document.querySelector('#'+id+' [data-pos='+p+']');cell(m.slice(0,2)).click();cell(m.slice(2,4)).click()},{id,m});
+    await tab('train');
+    for(let i=0;i<L.length;i++){await choose('gSelect',i);await page.locator('#gGuide').click();for(const [n,m] of L[i][4].split(' ').entries()){if(n%2===(L[i][1]==='w'?0:1))await move('gBoard',m)}assert.match(await page.locator('#gStep').textContent(),/завершён/)}
+    assert.equal(await page.locator('#gLearn').textContent(),'12/12');
+    await tab('mates');for(let i=0;i<M.length;i++){await choose('mSelect',i);await move('mBoard',M[i][3]);assert.equal(await page.locator('#mTask').textContent(),'Мат!')}
+    assert.equal(await page.locator('#gMateCount').textContent(),'9/9');
+    await tab('forks');for(let i=0;i<F.length;i++){await page.locator('#fLevels button[data-level="'+F[i].level+'"]').click();await choose('fSelect',i);for(const [n,m] of F[i].line.entries())if(n%2===0)await move('fBoard',m);assert.equal(await page.locator('#fTask').textContent(),'Вилка найдена!')}
+    assert.equal(await page.locator('#gForkCount').textContent(),'12/12');
+    console.log(name,'all 12 gambits, 9 mates and 12 forks completed');
     assert.deepEqual(errors,[]);
     console.log(name,'rules, UI, storage and legacy smoke checks passed');
   }finally{await browser.close()}

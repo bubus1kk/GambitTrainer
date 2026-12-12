@@ -22,3 +22,6 @@ Pinned Stockfish.js 19.0.1 lite single-threaded (JS 28,230 B + WASM 1,845,971 B)
 4. Only then mark draft PR ready and merge into main; no deployment from feature branch.
 
 Next stage after 8.0: reuse chess.js and UCI interfaces for tactical modules, then PGN analysis.
+
+## CI evidence
+Run 48915387936 succeeded: verified Stockfish hashes, JS syntax, 8/8 node tests; real WASM returned +0.34 and e5 after e4 at depth 12 on Chromium and WebKit. UI integration checked mobile/desktop geometry, promotion, cancellation, arrow, animation, old storage and legacy navigation. Assets committed at b9f62fc. Previous failures: unsupported ubuntu-latest (26.04) with pinned Playwright, then Stop test raced completed search in WebKit. Both fixed. Physical iPhone and production Pages deployment remain unverified. A further full legacy-task regression and corresponding-source packaging check are included in the next CI run.
