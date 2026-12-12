@@ -61,6 +61,22 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#rvBudget').selectOption('deep');
     const stopped=await page.evaluate(()=>{document.querySelector('#rvAnalyze').click();const active=!document.querySelector('#rvStop').disabled;document.querySelector('#rvStop').click();return active});
     assert.equal(stopped,true);assert.match(await page.locator('#rvStatus').textContent(),/остановлен/);
+    // A long legal game verifies independent move-list scrolling and both viewport layouts.
+    await page.setViewportSize({width:1440,height:900});
+    await page.locator('#rvImport summary').click();
+    await page.locator('#rvPgn').fill('[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. Nc3 Qc7 13. Be3 Bb7 14. Rc1 Rfe8 15. a3 Bf8 16. Ba2 h6 1-0');
+    await page.locator('#rvLoadPgn').click();await page.waitForFunction(()=>document.querySelector('#rvMoves [data-ply="32"]'));
+    await page.locator('#rvFirst').click();await page.locator('#rvLast').scrollIntoViewIfNeeded();
+    const beforeScroll=await page.evaluate(()=>scrollY);
+    await page.locator('#rvLast').click();assert.match(await page.locator('#rvPly').textContent(),/h6/);
+    const list=page.locator('#rvMoves');
+    assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollTop>0));
+    assert.ok(await list.evaluate(el=>{const b=el.querySelector('[aria-current=step]').getBoundingClientRect(),r=el.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1}));
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-beforeScroll)<80);
+    await page.locator('#rvFirst').click();assert.ok(await list.evaluate(el=>el.scrollTop<5));
+    await page.setViewportSize({width:393,height:852});
+    await page.locator('#rvLast').click();assert.ok(await list.evaluate(el=>el.scrollWidth>el.clientWidth&&el.scrollLeft>0));
+    await page.locator('#rvFirst').click();assert.ok(await list.evaluate(el=>el.scrollLeft<5));
     await tab('train');assert.equal(await page.evaluate(()=>localStorage.getItem('gambit-academy-v2')),legacy);
     await page.reload();await page.locator('#gambit2[data-ui=ready]').waitFor();await tab('review');assert.match(await page.locator('#rvCollection').textContent(),/g4/);
     await page.setViewportSize({width:1440,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
