@@ -18,11 +18,11 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  await p.locator('#plPause').click();await state('human');await p.locator('#plResign').click();await state('ended');
  assert.match(await p.locator('#plResult').textContent(),/0-1.*Сдача/);
  await p.locator('#plReview').click();assert.equal(await p.locator('#gReview').isVisible(),true);assert.match(await p.locator('#rvMeta').textContent(),/GambitPlayer.*Stockfish/);
- await tab('play');await p.locator('#plSetup summary').click();await p.locator('#plOpening').selectOption('g3');assert.equal(await p.locator('#plColor').inputValue(),'w');
+ await tab('play');await p.locator('#plSetup > summary').click();await p.locator('#plOpening').selectOption('g3');assert.equal(await p.locator('#plColor').inputValue(),'w');
  await p.locator('#plColor').selectOption('b');await p.locator('#plMode').selectOption('solo');await p.locator('#plTime').selectOption('none');await p.locator('#plStart').click();await state('human');
  assert.equal(await p.locator('#plHint').isVisible(),false);assert.equal(await p.locator('#plBoard .sq').first().getAttribute('data-pos'),'h1');
  await p.locator('#plDraw').click();await state('ended');assert.equal(await p.locator('#plPost').isVisible(),false);
- await p.locator('#plSetup summary').click();await p.locator('#plOpening').selectOption('fen');await p.locator('#plFen').fill('7k/8/5KQ1/8/8/8/8/8 w - - 0 1');await p.locator('#plColor').selectOption('w');await p.locator('#plStart').click();await state('human');
+ await p.locator('#plSetup > summary').click();await p.locator('#plOpening').selectOption('fen');await p.locator('#plFen').fill('7k/8/5KQ1/8/8/8/8/8 w - - 0 1');await p.locator('#plColor').selectOption('w');await p.locator('#plStart').click();await state('human');
  await move('g6g7');await state('ended');assert.match(await p.locator('#plResult').textContent(),/1-0.*Мат/);
  await p.locator('#uiAntiTilt').evaluate(el=>el.open=true);await p.locator('#plManual [data-result=loss]').click();await p.locator('#plManual [data-result=loss]').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 2.*перерыв/);
  await p.locator('#plUndoLog').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);

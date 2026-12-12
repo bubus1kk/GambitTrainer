@@ -31,7 +31,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await tab('review');await p.locator('#rvUser').fill('custom-user');await tab('play');
   await p.locator('#plReview').click();assert.equal(await p.locator('#rvUser').inputValue(),'custom-user');
   assert.match(await p.locator('#rvMeta').textContent(),/GambitPlayer/);
-  await tab('play');await p.locator('#plSetup summary').click();await p.locator('#plOpening').selectOption('fen');await p.locator('#plFen').fill('7k/P7/8/8/8/8/8/7K w - - 0 1');
+  await tab('play');await p.locator('#plSetup > summary').click();await p.locator('#plOpening').selectOption('fen');await p.locator('#plFen').fill('7k/P7/8/8/8/8/8/7K w - - 0 1');
   await p.locator('#plTime').selectOption('none');await p.locator('#plStart').click();await state('human');
   await move('a7a8');await p.locator('#plPromo button[value=n]').click();await state('ended');
   assert.match(await p.locator('#plResult').textContent(),/1\/2-1\/2.*Недостаточно/);assert.equal(await saved(),null);
