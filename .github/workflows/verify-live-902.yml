@@ -1,4 +1,4 @@
-name: Verify public 9.3.0 delivery
+name: Verify public 9.4.0 delivery
 on:
   push:
     branches: [main]
@@ -16,12 +16,12 @@ jobs:
           set -euo pipefail
           base=https://bubus1kk.github.io/GambitTrainer
           for i in $(seq 1 24); do
-            if curl -fsSL --max-time 10 "$base/release-930.html" -o /tmp/gambit-release.html &&
-               grep -q 'name="gambit-release" content="9.3.0"' /tmp/gambit-release.html &&
+            if curl -fsSL --max-time 10 "$base/release-940.html" -o /tmp/gambit-release.html &&
+               grep -q 'name="gambit-release" content="9.4.0"' /tmp/gambit-release.html &&
                grep -q 'lucide-gamepad-2' /tmp/gambit-release.html &&
-               curl -fsSL --max-time 10 "$base/ui/shell.css?v=930" -o /tmp/gambit-release.css &&
+               curl -fsSL --max-time 10 "$base/ui/shell.css?v=940" -o /tmp/gambit-release.css &&
                grep -Fq '#gambit2 .an-arrow.coach-bad line' /tmp/gambit-release.css; then
-              echo 'Public release 9.3.0 HTML and CSS verified'
+              echo 'Public release 9.4.0 HTML and CSS verified'
               exit 0
             fi
             sleep 10

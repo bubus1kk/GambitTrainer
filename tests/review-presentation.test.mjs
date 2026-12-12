@@ -20,5 +20,5 @@ test('strict error navigation and explanation',()=>{
  assert.equal(nextError(e,0,1),1);assert.equal(nextError(e,1,1),3);assert.equal(nextError(e,3,1),null);assert.equal(nextError(e,3,-1),1);assert.equal(nextError(e,1,-1),null);
  assert.match(describeMove(record,results,3),/форсированный мат/);
  assert.match(describeMove(record,results,1),/0,55/);
- assert.match(describeMove(record,results,2),/рекомендацией/);
+ assert.match(describeMove(record,results,2),/центральн/);
 });

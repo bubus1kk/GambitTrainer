@@ -5,7 +5,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  try{
   const p=await b.newPage({viewport:{width:393,height:852},reducedMotion:'no-preference'}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('http://127.0.0.1:8765/release-930.html');
+  await p.goto('http://127.0.0.1:8765/release-940.html');
   await p.locator('#gambit2[data-ui=ready]').waitFor();
   const nav=async t=>p.locator('#uiNav [data-route='+t+']').click();
   await nav('learnHub');assert.equal(await p.locator('#gLearnHub').isVisible(),true);
