@@ -119,8 +119,10 @@ function render({draw=true}={}){
 }
 async function go(index){
   if(!record)return;
-  const old=ply,from=variant?null:new Chess(record.fens[old]),id=++nav;variant=null;ply=Math.min(record.moves.length,Math.max(0,Number(index)||0));
+  const old=ply,from=variant?null:new Chess(record.fens[old]),id=++nav,scroll=window.scrollY;variant=null;ply=Math.min(record.moves.length,Math.max(0,Number(index)||0));
   render();
+  // Preserve the viewport on inline navigation even when the explanation changes height.
+  if(Math.abs(window.scrollY-scroll)>1)window.scrollTo(0,scroll);
   if(from&&ply===old+1){const move=record.moves[old].uci;await art.playMotion($('rvBoard'),positionMap(from),[move.slice(0,4)]);if(id===nav&&active)render()}
 }
 function load(pgn,meta={}){

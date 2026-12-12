@@ -105,3 +105,5 @@
 #gambit2 .rv-engine-details{margin:4px 0;padding:0}
 #gambit2 .rv-engine-details>summary{min-height:44px;font-size:12px}
 @media(max-width:849px){#gambit2 .rv-explanation{padding:9px 10px}#gambit2 .rv-explanation p{font-size:13px}}
+
+#gambit2 #gReview{overflow-anchor:none}
