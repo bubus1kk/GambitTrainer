@@ -3,7 +3,7 @@ const EASE='cubic-bezier(.2,.7,.25,1)';
 export function createMotion(root){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const folds=new Map();let entrance=null,enabled=true;
- const allowed=()=>enabled&&!reduced.matches&&typeof Element.prototype.animate==='function';
+ const allowed=()=>enabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof Element.prototype.animate==='function';
  function finishFold(el,state){
   if(folds.get(el)!==state)return;
   folds.delete(el);state.animation.onfinish=null;state.animation.cancel();

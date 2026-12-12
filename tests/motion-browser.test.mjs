@@ -37,6 +37,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   assert.equal(await fold.evaluate(el=>{el.querySelector('summary').click();return el.open}),false);
   await p.locator('#uiSettings').click();await p.locator('#uiMotion').check();await p.locator('#uiSettingsDone').click();
   await p.emulateMedia({reducedMotion:'reduce'});
+  await p.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   assert.equal(await fold.evaluate(el=>{el.querySelector('summary').click();return el.getAnimations().length}),0);
   assert.equal(await fold.evaluate(el=>{el.querySelector('summary').click();return el.open}),false);
   assert.deepEqual(errors,[]);console.log(name,'motion: immediate navigation, smooth fold and reverse, route cancellation, settings and reduced motion passed');
