@@ -81,3 +81,17 @@
  #gambit2 #rvErrorList .rv-item{grid-template-columns:minmax(0,1fr) auto}
  #gambit2 #rvErrorList .rv-item button:last-child{grid-column:2}
 }
+
+#gambit2 .rv-legend{display:flex;justify-content:space-between;gap:4px;font-size:10px;line-height:1.2;margin:3px 0 5px}
+#gambit2 .rv-legend span{color:var(--rv-level,var(--mut));white-space:nowrap}
+#gambit2 #rvMain .rv-keybar{margin-bottom:0}
+#gambit2 #rvChart svg text.rv-inaccuracy,#gambit2 #rvChart svg text.rv-mistake,#gambit2 #rvChart svg text.rv-blunder{fill:var(--rv-level)}
+#gambit2 #rvWorkspace .rv-action-row.hidden{display:none!important}
+@media(max-width:849px){
+ #gambit2 #rvMain .analysis-board-wrap{max-width:min(100%,440px,max(240px,calc(100svh - 350px)));margin:auto}
+ #gambit2 #rvMain .rv-keybar button{min-height:44px}
+ #gambit2 #rvMain .rv-keybar{margin-top:4px}
+ #gambit2 #rvCurrent{border-top:1px solid var(--line);margin-top:3px}
+ #gambit2 #rvCurrent .rv-verdict{font-size:16px}
+}
+@media(max-width:849px) and (orientation:landscape){#gambit2 #rvMain .analysis-board-wrap{max-width:min(100%,380px)}}

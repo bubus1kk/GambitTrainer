@@ -18,8 +18,8 @@ const errorDialog=$('rvErrorDialog');
 function closeErrors(){if(errorDialog.open&&errorDialog.close)errorDialog.close();else errorDialog.removeAttribute('open')}
 function showErrors(){if(errorDialog.showModal)errorDialog.showModal();else errorDialog.setAttribute('open','')}
 function selectedErrors(){return filteredErrors(record,results,$('rvOnlyMine').checked?mine():null,errorFilter)}
-function revealMain(){const el=$('rvMain'),r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-100)el.scrollIntoView({block:'start',behavior:'instant'})}
-function selectError(i){closeErrors();go(i);revealMain()}
+function revealMain(){const el=$('rvBoard'),r=el.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-100)$('rvMain').scrollIntoView({block:'start',behavior:'auto'})}
+function selectError(i,fromList=false){closeErrors();go(i);if(fromList)revealMain()}
 const text=(id,value)=>{$(id).textContent=value};
 function status(value){text('rvStatus',value)}
 function importStatus(value){text('rvImportStatus',value)}
@@ -88,25 +88,26 @@ function renderErrors(){
   for(const e of errors){
     const row=document.createElement('div');row.className='rv-item';const details=document.createElement('div');const b=document.createElement('strong');b.className='rv-bad';b.textContent=levels[e.level]+' · '+e.move.before.split(' ')[5]+(e.move.color==='w'?'. ':'… ')+e.move.san;details.append(b);
     const small=document.createElement('div');small.className='mut';small.textContent='Потеря ≈ '+(e.loss/100).toFixed(2)+(e.mateLost?' · допущен мат':'');details.append(small);
-    const jump=document.createElement('button');jump.textContent='Разбор';jump.dataset.errorPly=e.ply;jump.onclick=()=>selectError(e.ply);
+    const jump=document.createElement('button');jump.textContent='Разбор';jump.dataset.errorPly=e.ply;jump.onclick=()=>selectError(e.ply,true);
     const saveBtn=document.createElement('button');saveBtn.textContent='Сохранить';saveBtn.disabled=!e.best;saveBtn.onclick=()=>{saveOne(e);status('Позиция добавлена в коллекцию.')};row.append(details,jump,saveBtn);list.append(row);
   }
 }
 function render({draw=true}={}){
   if(!record||!art)return;
-  const g=variant?.game||new Chess(record.fens[ply]),current=results[ply],previous=ply?record.moves[ply-1]:null;
+  const g=variant?.game||new Chess(record.fens[ply]),current=results[ply],previous=ply?record.moves[ply-1]:null,base=variant?.base??ply;
   text('rvPlayers',record.white+' — '+record.black);
   text('rvTurn',(g.turn()==='w'?'Ход белых':'Ход чёрных')+' · '+record.result);
   text('rvPly',variant?'Вариант · '+variant.index+'/'+variant.line.length:'Позиция '+ply+'/'+record.moves.length+(previous?' · '+previous.san:''));
-  text('rvEval',variant&&variant.index>0?'Вариант · оценка не рассчитана':label(current?.info));
+  text('rvEval',variant&&variant.index>0?'Вариант · оценка не рассчитана':label(results[base]?.info));
   const mat=material(g);text('rvMaterial','Материал: белые '+mat.white+' · чёрные '+mat.black+' · баланс '+(mat.balance>0?'+':'')+mat.balance);
-  const e=errorAt(ply),review=moveReview(record,results,ply),base=variant?.base??ply;
+  const e=errorAt(ply),review=moveReview(record,results,ply);
   text('rvVerdict',variant?'Лучший вариант вместо хода партии':review?review.symbol+' '+review.label:ply?'Ход ещё не оценён':'Начальная позиция');$('rvVerdict').dataset.level=variant?'best':review?.level||'';
   text('rvReason',variant?'Просмотр рекомендации из позиции до выбранного хода.':describeMove(record,results,ply));
   const bestIndex=e?ply-1:ply,bestResult=results[bestIndex];
   text('rvBest',bestResult?.best?(e?'Вместо '+previous.san+': ':'Рекомендация: ')+(pvSan(Chess,record.fens[bestIndex],[bestResult.best])||bestResult.best):'');
   text('rvPv',bestResult?.info?.pv?.length?'Вариант: '+pvSan(Chess,record.fens[bestIndex],bestResult.info.pv,5):'');
-  $('rvWhite').style.height=((variant&&variant.index>0)||current?.info?.kind==='terminal'?50:evaluation(current?.info).white)+'%';
+  $('rvWhite').style.height=((variant&&variant.index>0)||results[base]?.info?.kind==='terminal'?50:evaluation(results[base]?.info).white)+'%';
+  $('rvWhite').style.top=black?'0':'auto';$('rvWhite').style.bottom=black?'auto':'0';
   $('rvSeek').value=ply;
   $('rvMoves').querySelectorAll('button').forEach(b=>{const i=+b.dataset.ply,r=moveReview(record,results,i);b.classList.toggle('on',i===ply);b.dataset.level=r?.level||'';b.textContent=b.dataset.label+(r?' '+r.symbol:'');if(i===ply){b.setAttribute('aria-current','step');const list=$('rvMoves');if(b.offsetLeft<list.scrollLeft||b.offsetLeft+b.offsetWidth>list.scrollLeft+list.clientWidth)list.scrollLeft=b.offsetLeft-list.clientWidth/2+b.offsetWidth/2}else b.removeAttribute('aria-current')});
   const done=results.filter(Boolean).length;$('rvProgress').max=results.length;$('rvProgress').value=done;

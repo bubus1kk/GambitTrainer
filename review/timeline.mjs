@@ -15,6 +15,6 @@ export function reviewChart(el,record,results,ply,errors,seek){
  svg.append(node('line',{x1:x(ply),x2:x(ply),y1:t,y2:h-b,class:'rv-playhead','pointer-events':'none'}));
  // Symbols occupy a separate rail, avoiding line overlap.
  for(const e of errors){const symbol=node('text',{x:x(e.ply),y:h-3,'text-anchor':'middle','font-size':17,'font-weight':700,class:'rv-'+e.level,'data-marker-ply':e.ply},reviewSymbols[e.level]);symbol.onclick=ev=>{ev.stopPropagation();seek(e.ply)};svg.append(symbol)}
- svg.onclick=event=>{const rect=svg.getBoundingClientRect(),px=(event.clientX-rect.left)/rect.width*w;seek(Math.max(0,Math.min(n,Math.round((px-l)/(w-l-r)*n))))};
+ svg.onclick=event=>{const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;const px=p.matrixTransform(svg.getScreenCTM().inverse()).x;seek(Math.max(0,Math.min(n,Math.round((px-l)/(w-l-r)*n))))};
  el.replaceChildren(svg);
 }
