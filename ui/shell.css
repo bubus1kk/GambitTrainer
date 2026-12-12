@@ -259,3 +259,6 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 @media(max-width:849px){#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:column;gap:2px}}
 
 #gambit2[data-storage-failed=true]>.storage{display:block!important}
+
+#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:row}
+@media(max-width:360px){#gambit2 .buttons button:has(>svg):not([aria-label]){flex-direction:column}}

@@ -6,7 +6,7 @@ const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
 let storage=null;try{storage=localStorage}catch{}
 let prefs=read(storage),route='train';
 const small=matchMedia('(max-width:849px)'),system=matchMedia('(prefers-color-scheme:light)');
-function save(){try{storage.setItem(KEY,JSON.stringify(prefs))}catch{storage=null}}
+function save(){try{storage.setItem(KEY,JSON.stringify(prefs))}catch{storage=null;root.dataset.storageFailed='true'}}
 function text(id,v){$(id).textContent=v}
 function themeColor(){document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
 function apply(){
