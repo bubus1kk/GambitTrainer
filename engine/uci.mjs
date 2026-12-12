@@ -23,9 +23,10 @@ export class UciEngine{
     if(job){clearTimeout(job.timer);job.reject(abortError())}
   }
   cancel(){if(this.job)this.dispose()}
-  analyze({fen,moves=[],turn,budget='normal',onInfo=()=>{}}){
+  analyze({fen,moves=[],turn,budget='normal',onInfo=()=>{},skill=20}){
     this.cancel();
     const settings=BUDGETS[budget]||BUDGETS.normal;
+    const level=Number.isInteger(skill)?Math.max(0,Math.min(20,skill)):20;
     return new Promise((resolve,reject)=>{
       const job={resolve,reject,onInfo,turn,settings,fen,moves,info:null,phase:'boot',timer:null};
       this.job=job;
@@ -40,6 +41,7 @@ export class UciEngine{
       const search=()=>{
         if(this.job!==job)return;
         job.phase='search';deadline(settings.ms+5000,'Движок не завершил анализ вовремя.');
+        send('setoption name Skill Level value '+level);
         send('position fen '+job.fen+(job.moves.length?' moves '+job.moves.join(' '):''));
         send('go depth '+settings.depth+' movetime '+settings.ms);
       };

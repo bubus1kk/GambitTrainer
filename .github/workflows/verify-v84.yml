@@ -1,0 +1,42 @@
+name: Verify v8.4 play
+on:
+  push:
+    branches: ['feature/v8.4-play', 'main']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: |
+          node --check app.js
+          for f in engine/*.mjs tactics/*.mjs review/*.mjs training/*.mjs play/*.mjs tests/*.mjs; do node --check "$f"; done
+      - name: Unit and exhaustive position tests
+        run: node --test tests/engine.test.mjs tests/tactics.test.mjs tests/review.test.mjs tests/training.test.mjs tests/play.test.mjs tests/snapshot.test.mjs
+      - name: Install browsers
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Integration and regression
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gambit-http.log 2>&1 &
+          node tests/browser.test.mjs
+          node tests/tactics-browser.test.mjs
+          node tests/legacy-browser.test.mjs
+          node tests/review-browser.test.mjs
+          node tests/training-browser.test.mjs
+          node tests/play-browser.test.mjs
+          node tests/acceptance-browser.test.mjs
+      - name: Live Chess.com archive smoke (external, non-gating)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 > /tmp/gambit-live.log 2>&1 &
+          node tests/review-live.mjs
