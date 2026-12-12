@@ -6,11 +6,12 @@ export const GROUPS=Object.freeze({defense:['defense'],safeCapture:['safeCapture
 export const KEY='gambit-training-v83';
 export function empty(){return {cards:{},events:[],sessions:[],active:null}}
 const count=n=>Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
+function validActive(s){return s&&Number.isFinite(s.startedAt)&&[600000,900000].includes(s.targetMs)&&Number.isFinite(s.elapsedMs)&&s.elapsedMs>=0&&s.elapsedMs<=s.targetMs&&Array.isArray(s.items)&&s.items.every(i=>i&&typeof i.id==='string'&&['clean','assisted','skip'].includes(i.outcome))&&(!s.current||(typeof s.current.id==='string'&&[null,'clean','assisted','skip'].includes(s.current.outcome)))}
 export function read(storage){
-  try{const x=JSON.parse(storage.getItem(KEY)||'null');if(!x||typeof x!=='object')return empty();return {cards:x.cards&&typeof x.cards==='object'&&!Array.isArray(x.cards)?x.cards:{},events:Array.isArray(x.events)?x.events.filter(e=>e&&typeof e.id==='string'&&Number.isFinite(e.at)&&['clean','assisted','skip'].includes(e.outcome)).slice(-3000):[],sessions:Array.isArray(x.sessions)?x.sessions.filter(s=>s&&Number.isFinite(s.startedAt)&&Number.isFinite(s.endedAt)).slice(-100):[],active:x.active&&typeof x.active==='object'?x.active:null}}catch{return empty()}
+  try{const x=JSON.parse(storage.getItem(KEY)||'null');if(!x||typeof x!=='object')return empty();return {cards:x.cards&&typeof x.cards==='object'&&!Array.isArray(x.cards)?x.cards:{},events:Array.isArray(x.events)?x.events.filter(e=>e&&typeof e.id==='string'&&Number.isFinite(e.at)&&['clean','assisted','skip'].includes(e.outcome)).slice(-3000):[],sessions:Array.isArray(x.sessions)?x.sessions.filter(s=>s&&Number.isFinite(s.startedAt)&&Number.isFinite(s.endedAt)).slice(-100):[],active:validActive(x.active)?x.active:null}}catch{return empty()}
 }
 export function cardFor(state,id,legacy={}){
-  const c=state.cards[id];if(c&&typeof c==='object')return c;
+  const c=state.cards[id];if(c&&typeof c==='object'&&Number.isFinite(c.due))return {...c,streak:count(c.streak),lastAt:Number(c.lastAt)||0,dirty:!!c.dirty};
   const old=legacy[id]||{};
   return {streak:old.pure&&!old.review?1:0,due:old.solved&&!old.review&&Number.isFinite(old.lastAt)?old.lastAt+DAY:0,lastAt:old.lastAt||0,dirty:!!old.review};
 }
