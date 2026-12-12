@@ -22,7 +22,7 @@ function fenOf(pieces,turn,rights){
 function candidate(seed,random,mutate){
  const rights=new Chess(seed.fen).fen().split(' ')[2];
  const x=transform(seed,rights==='-'&&random()<.5,random()<.5);
- const used=new Set(x.pieces.map(p=>p.square)),protectedSquares=new Set([...Object.values(x.task.goal).filter(v=>typeof v==='string'),...x.task.example.match(/[a-h][1-8]/g)||[]]);
+ const used=new Set(x.pieces.map(p=>p.square)),protectedSquares=new Set([...Object.values(x.task.goal).filter(v=>typeof v==='string'),...(x.task.example.match(/[a-h][1-8]/g)||[]),...((x.task.prompt+' '+x.task.hint+' '+x.task.explanation).match(/\b[a-h][1-8]\b/g)||[])]);
  // Randomly move a non-essential king or add a new minor piece in sparse positions.
  // Full-board opening patterns keep castling/pawn geometry and mutate a non-essential knight.
  if(mutate){

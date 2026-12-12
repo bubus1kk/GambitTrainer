@@ -24,15 +24,14 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  await p.locator('#plDraw').click();await state('ended');assert.equal(await p.locator('#plPost').isVisible(),false);
  await p.locator('#plSetup > summary').click();await p.locator('#plOpening').selectOption('fen');await p.locator('#plFen').fill('7k/8/5KQ1/8/8/8/8/8 w - - 0 1');await p.locator('#plColor').selectOption('w');await p.locator('#plStart').click();await state('human');
  await move('g6g7');await state('ended');assert.match(await p.locator('#plResult').textContent(),/1-0.*Мат/);
- await p.locator('#uiAntiTilt').evaluate(el=>el.open=true);await p.locator('#plManual [data-result=loss]').click();await p.locator('#plManual [data-result=loss]').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 2.*перерыв/);
- await p.locator('#plUndoLog').click();assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
+ await p.locator('#uiAntiTilt').evaluate(el=>el.open=true);assert.equal(await p.locator('#plManual').count(),0);
  const prefix='https://api.chess.com/pub/player/bubusikk666/games/';
  const raw={rules:'chess',rated:true,time_class:'rapid',time_control:'600',end_time:1760000000,url:'https://www.chess.com/game/live/123',white:{username:'bubusikk666',result:'resigned'},black:{username:'Other',result:'win'},pgn:'[White "bubusikk666"]\n[Black "Other"]\n[Result "0-1"]\n\n1. e4 e5 0-1'};
  await p.route('https://api.chess.com/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(r.request().url().endsWith('archives')?{archives:[prefix+'2026/11']}:{games:[raw]})}));
- await p.locator('#plSource').selectOption('archive');assert.equal(await p.locator('#plSource').inputValue(),'archive');await p.locator('#plSync').click();
+ assert.equal(await p.locator('.pl-source').textContent(),'Chess.com');await p.locator('#plSync').click();
  await p.waitForFunction(()=>document.querySelector('#plSyncStatus').textContent.includes('Rapid: 1'));
  assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
- await p.locator('#plSource').selectOption('manual');assert.equal(await p.locator('#plSource').inputValue(),'manual');
+ 
  await p.reload();await p.locator('#gambit2[data-ui=ready]').waitFor();await tab('play');await p.locator('#uiAntiTilt').evaluate(el=>el.open=true);assert.match(await p.locator('#plHistory').textContent(),/Мат/);assert.match(await p.locator('#plTiltAdvice').textContent(),/Поражений подряд: 1/);
  await p.locator('#plWarm').click();assert.equal(await p.locator('#gTraining').isVisible(),true);
  await tab('play');await p.setViewportSize({width:1440,height:900});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

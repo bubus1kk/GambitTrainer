@@ -9,6 +9,7 @@ const categoryName=id=>CATEGORIES.find(c=>c[0]===id)?.[1]||id;
 let Chess,art,task,game,player='w',active=false,loading=null,selected='',last=[],remaining=1,solution=null,initialSolutions=null,assisted=false,mistake=false,done=false,moving=false,serial=0,worker=null,workerTimer=null,pendingPromotion=null,mark=null,variants=null,preview=null,storage=null,restartOnResume=false,trainingLock=false,requested=null;
 try{storage=localStorage}catch{}
 let progress=readProgress(storage),generated=readGenerated(storage),continuous=true,autoTimer=null,generating=false,categoryRequest=null;
+$('taLevel').value='1';
 function saveGenerated(){try{storage.setItem(GENERATED_KEY,JSON.stringify(generated))}catch{storage=null}}
 function stopAuto(){clearTimeout(autoTimer);autoTimer=null;$('taHold').classList.add('hidden')}
 function modeUI(){$('taContinuous').checked=continuous;$('uiTacticPicker').classList.toggle('hidden',continuous||trainingLock);$('taReview').disabled=continuous||trainingLock;$('taHold').classList.add('hidden')}
@@ -33,6 +34,7 @@ function filtered(){
   return TASKS.filter(t=>($('taCategory').value==='all'||t.category===$('taCategory').value)&&($('taLevel').value==='all'||String(t.level)===$('taLevel').value)&&(!$('taReview').checked||needsReview(progress,t.id)));
 }
 function rebuild(prefer){
+  stopAuto();
   const list=filtered(),sel=$('taSelect');sel.replaceChildren();
   for(const t of list){const o=document.createElement('option');o.value=t.id;o.textContent=(progress[t.id]?.solved?'✓ ':'')+categoryName(t.category)+' · '+levels[t.level]+' · '+t.id.split('-').at(-1);sel.append(o)}
   if(!list.length){start(null);return}
@@ -46,7 +48,7 @@ function controls(){
   $('taHint').disabled=!ready;$('taShow').disabled=!ready;$('taReset').disabled=!task;
   $('taNext').disabled=trainingLock||generating||(!continuous&&!filtered().length);$('taSelect').disabled=trainingLock||!filtered().length;$('taContinuous').disabled=trainingLock;
   for(const id of ['taCategory','taLevel'])$(id).disabled=trainingLock;$('taReview').disabled=trainingLock||continuous;
-  $('taBoard').dataset.state=!task?'empty':preview?'preview':moving?'moving':done?'solved':solution?'ready':'loading';
+  $('taBoard').dataset.state=generating?'generating':!task?'empty':preview?'preview':moving?'moving':done?'solved':solution?'ready':'loading';
 }
 function resetVariants(){
   variants=null;preview=null;$('taAlternatives').classList.add('hidden');$('taVariant').replaceChildren();$('taLine').textContent='';
@@ -77,7 +79,7 @@ function nextGenerated(){
     w.postMessage({id,generate:{category:$('taCategory').value,level:$('taLevel').value,recent:generated.recent}});
   }catch(e){failed(e.message)}
 }
-function chooseCategory(){if(!categoryRequest||!Chess||!active)return false;const c=categoryRequest;categoryRequest=null;continuous=true;$('taCategory').value=c;$('taLevel').value=c==='mate'?'1':'all';$('taReview').checked=false;modeUI();nextGenerated();return true}
+function chooseCategory(){if(!categoryRequest||!Chess||!active)return false;const c=categoryRequest;categoryRequest=null;continuous=true;$('taCategory').value=c;$('taLevel').value='1';$('taReview').checked=false;modeUI();nextGenerated();return true}
 function compute(){
   stopWorker();solution=null;controls();
   if(!active||document.hidden)return;
@@ -226,6 +228,7 @@ async function submit(key){
 }
 function openRequested(){
   if(!requested||!Chess||!active)return false;
+  categoryRequest=null;
   const id=requested;requested=null;continuous=false;modeUI();
   $('taCategory').value='all';$('taLevel').value='all';$('taReview').checked=false;rebuild(id);return true;
 }

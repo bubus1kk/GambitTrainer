@@ -12,12 +12,12 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await ready();await route('home');
   assert.equal(await p.locator('#uiNav svg.lucide').count(),4);assert.equal(await p.locator('svg[stroke-width="1.7"]').count(),0);
   assert.equal(await p.locator('#uiNav button:visible').count(),4);assert.equal(await p.locator('#gTabs').isVisible(),false);
-  assert.equal(await p.locator('#uiSolved').textContent(),'0/34');
+  assert.equal(await p.locator('#uiSolved').textContent(),'0');
   const check=async()=>{const r=await p.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,route:document.querySelector('#gambit2').dataset.route,over:[...document.querySelectorAll('#gambit2 *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'svg',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width,scroll:e.scrollWidth}))}));if(r.scroll>r.w+1)await p.screenshot({path:'test-artifacts/'+name+'-overflow-'+r.route+'-'+r.w+'.png',fullPage:true});assert.ok(r.scroll<=r.w+1,JSON.stringify(r))};
   await check();await p.screenshot({path:'test-artifacts/'+name+'-home-mobile.png',fullPage:true});
   // Public navigation only: group -> tile. Focus Back must always be available.
   const primary=async t=>{if(!await p.locator('#uiNav').isVisible())await p.locator('#uiBack').click();await p.locator('#uiNav [data-route="'+t+'"]').click();await route(t)};
-  const tile=async t=>{await p.locator('section:not(.hidden) [data-route="'+t+'"]').first().click();await route(t==='collection'?'review':t)};
+  const tile=async t=>{await p.locator('section:not(.hidden) [data-route="'+t+'"]').first().click();await route(t==='collection'?'review':t.startsWith('practice')?'tactics':t)};
   await primary('learnHub');await tile('tactics');await p.locator('#taBoard[data-state=ready]').waitFor({timeout:35000});
   await p.evaluate(()=>{window.routeEvents=0;document.querySelector('#gambit2').addEventListener('gambit:tab',()=>window.routeEvents++)});
   await p.locator('#taBoard [data-pos=d4]').click();assert.equal(await p.evaluate(()=>window.routeEvents),0,'ordinary board click must not navigate');
@@ -42,10 +42,10 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
    await p.setViewportSize({width:w,height:h});
    await primary('home');await check();if(w===393)await p.screenshot({path:'test-artifacts/'+name+'-home-393.png',fullPage:true});
    await primary('learnHub');await check();
-   for(const t of ['train','catalog','theory','mates','forks','tips','quiz','tactics','training']){
+   for(const t of ['train','catalog','theory','practiceMate','practiceFork','tips','quiz','tactics','training']){
     await tile(t);await check();await p.locator('#uiBack').click();await route('learnHub');
    }
-   await primary('play');await check();await p.locator('#uiAntiTilt summary').first().click();await check();assert.equal(await p.locator('#plManual button').first().evaluate(el=>getComputedStyle(el).overflowWrap),'normal');assert.ok(await p.locator('#plManual [data-result=loss]').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1&&r.getBoundingClientRect().width<=el.clientWidth}),'loss label must fit a single line');if(w===393)await p.screenshot({path:'test-artifacts/'+name+'-antitilt-mobile.png',fullPage:true});await p.locator('#uiAntiTilt summary').first().click();await primary('analysisHub');
+   await primary('play');await check();await p.locator('#uiAntiTilt summary').first().click();await check();assert.equal(await p.locator('#plManual').count(),0);assert.equal(await p.locator('.pl-source').textContent(),'Chess.com');if(w===393)await p.screenshot({path:'test-artifacts/'+name+'-antitilt-mobile.png',fullPage:true});await p.locator('#uiAntiTilt summary').first().click();await primary('analysisHub');
    for(const t of ['analysis','review']){await tile(t);await check();await p.locator('#uiBack').click();await route('analysisHub')}
    if(w===1440){await primary('learnHub');await tile('train');const dims=await p.evaluate(()=>{const n=document.querySelector('#uiNav').getBoundingClientRect(),s=document.querySelector('#gTrain').getBoundingClientRect(),b=document.querySelector('#gBoard').getBoundingClientRect();return {nav:n.right,section:s.left,width:b.width,height:b.height}});assert.ok(dims.section>=dims.nav&&dims.width>=350&&Math.abs(dims.width-dims.height)<2,JSON.stringify(dims));await p.screenshot({path:'test-artifacts/'+name+'-desktop.png',fullPage:true})}
   }

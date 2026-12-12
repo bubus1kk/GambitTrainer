@@ -1,5 +1,6 @@
 import {TASKS,CATEGORIES} from '../tactics/data.mjs';
 import {readProgress} from '../tactics/progress.mjs';
+import {readGenerated,totals} from '../tactics/generated-progress.mjs';
 import {read as readPersonal} from '../review/collection.mjs';
 import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily} from './model.mjs';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
@@ -39,7 +40,7 @@ function updateWarm(){
 function renderDashboard(){
   const n=now(),rows=stats(TASKS,state,legacy,n),list=Object.values(rows);
   const recent=state.events.slice(-20),clean=recent.filter(e=>e.outcome==='clean').length;
-  text('trSolved',list.reduce((a,r)=>a+r.solved,0)+'/'+TASKS.length);
+  const generated=readGenerated(storage);text('trSolved',list.reduce((a,r)=>a+r.solved,0)+totals(generated).solved);
   text('trDue',list.reduce((a,r)=>a+r.due,0));
   text('trAccuracy',recent.length?Math.round(clean/recent.length*100)+'% ('+recent.length+')':'Нет данных');
   text('trSessions',state.sessions.length);

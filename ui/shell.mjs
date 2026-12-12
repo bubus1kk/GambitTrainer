@@ -53,7 +53,7 @@ root.addEventListener('gambit:training-lock',e=>{root.dataset.warmLock=e.detail.
 root.addEventListener('click',e=>{
  const b=e.target.closest('button[data-route]');if(!b||!root.contains(b))return;
  const t=b.dataset.route;
- if(t==='practiceMate'||t==='practiceFork'){root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:t==='practiceMate'?'mate':'fork'}}));navigate('tactics');return}
+ if(t==='practiceMate'||t==='practiceFork'||t==='tactics'){root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:t==='practiceMate'?'mate':t==='practiceFork'?'fork':'all'}}));navigate('tactics');return}
  if(t==='collection'){navigate('review');$('rvCollection').scrollIntoView({block:'start'});return}
  navigate(t);
 });
