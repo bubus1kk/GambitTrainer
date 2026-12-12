@@ -37,11 +37,12 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     assert.equal(updated.find(x=>x.id===item.id).attempts,1);
     assert.equal(updated.find(x=>x.id===item.id).solved,true);
     await page.locator('#rvDrillClose').click();
-    await page.locator('#rvFirst').click();await page.locator('#rvVariant').click();await page.locator('#rvVarNext').click();
+    await page.locator('#rvMoves button[data-ply="0"]').click();await page.locator('#rvVariant').click();await page.locator('#rvVarNext').click();
     assert.match(await page.locator('#rvPly').textContent(),/Вариант · 1/);
     await page.locator('#rvVarReturn').click();
     await page.locator('#rvImport summary').click();await page.locator('#rvLink').fill(fixture.url);await page.locator('#rvFind').click();
-    await page.waitForFunction(()=>document.querySelector('#rvImportStatus').textContent.includes('послематчевые'));
+    await page.waitForFunction(()=>document.querySelector('#rvCancelImport').disabled&&document.querySelector('#rvImportStatus').textContent.includes('послематчевые'));
+    assert.equal(await page.locator('#rvProgress').getAttribute('value'),'0');
     await page.locator('#rvBudget').selectOption('deep');
     const stopped=await page.evaluate(()=>{document.querySelector('#rvAnalyze').click();const active=!document.querySelector('#rvStop').disabled;document.querySelector('#rvStop').click();return active});
     assert.equal(stopped,true);assert.match(await page.locator('#rvStatus').textContent(),/остановлен/);
