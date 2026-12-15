@@ -53,7 +53,7 @@ root.addEventListener('gambit:training-lock',e=>{root.dataset.warmLock=e.detail.
 root.addEventListener('click',e=>{
  const b=e.target.closest('button[data-route]');if(!b||!root.contains(b))return;
  const t=b.dataset.route;
- if(t==='practiceMate'||t==='practiceFork'||t==='practiceDefense'||t==='tactics'){root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:t==='practiceMate'?'mate':t==='practiceFork'?'fork':t==='practiceDefense'?'defenseMix':'all'}}));navigate('tactics');return}
+ if(t==='practiceMate'||t==='practiceFork'||t==='practiceDefense'||t==='practiceReal'||t==='tactics'){root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:t==='practiceMate'?'mate':t==='practiceFork'?'fork':t==='practiceDefense'?'defenseMix':t==='practiceReal'?'realMix':'all'}}));navigate('tactics');return}
  if(t==='collection'){navigate('review');$('rvCollection').scrollIntoView({block:'start'});return}
  navigate(t);
 });
@@ -74,7 +74,7 @@ $('uiSettingsClose').onclick=close;$('uiSettingsDone').onclick=close;
 for(const [id,key,checkbox] of [['uiTheme','theme'],['uiBoardTheme','board'],['uiMotion','motion',true],['uiFocus','focus',true],['uiResume','resume',true],['uiBudget','budget']]){
  $(id).onchange=()=>{prefs={...prefs,[key]:checkbox?$(id).checked:$(id).value};if(key==='budget')for(const el of [$('anBudget'),$('rvBudget')]){if(!el.disabled)el.value=prefs.budget}save();apply()};
 }
-const CACHE='gambit-ui-9.7.0';
+const CACHE='gambit-ui-9.8.0';
 // Check existing registrations only; offline installation remains opt-in.
 if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{});
 async function offlineStatus(){

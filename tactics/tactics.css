@@ -42,3 +42,5 @@
 #gambit2 #gTactics #taExplanation.hidden{display:none}
 #gambit2 #gTactics .ta-more summary{font-size:12px;color:var(--mut);cursor:pointer}
 #gambit2 #gTactics .ta-more:has(p:empty){display:none}
+
+#gambit2 #taSource{display:inline-block;margin:4px 0;color:var(--accent);font-size:12px}#gambit2 #taSource.hidden{display:none}
