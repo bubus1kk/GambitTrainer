@@ -12,16 +12,16 @@ export const groups=[
  ['defense','Защита и спасение','defensiveMove'],['draw','Спасение ничьей','defensiveMove equality'],
  ['mate','Матовые комбинации','mate'],['fork','Вилка','fork'],['pin','Связка','pin'],['skewer','Линейный удар','skewer'],
  ['discovery','Вскрытое нападение','discoveredAttack'],['double','Двойной шах','doubleCheck'],
- ['overload','Перегрузка','capturingDefender'],['intermezzo','Промежуточный ход','intermezzo'],['xray','Рентген','xRayAttack'],
+ ['overload','Устранение защитника','capturingDefender'],['intermezzo','Промежуточный ход','intermezzo'],['xray','Рентген','xRayAttack'],
  ['zugzwang','Цугцванг','zugzwang'],['interference','Перекрытие','interference'],
- ['greek','Жертва слона на h7/h2','sacrifice kingsideAttack'],['deflection','Отвлечение','deflection'],['attraction','Завлечение','attraction'],
- ['promotion','Недопревращение','underPromotion'],['desperado','Вынужденная жертва','sacrifice'],
- ['counter','Ответный шах','discoveredAttack'],['undermining','Уничтожение защитника','capturingDefender'],['clearance','Освобождение линии','clearance'],
+ ['greek','Атака с жертвой на королевском фланге','sacrifice kingsideAttack'],['deflection','Отвлечение','deflection'],['attraction','Завлечение','attraction'],
+ ['promotion','Недопревращение','underPromotion'],['desperado','Жертвы','sacrifice'],
+ ['counter','Ответный шах',''],['undermining','Уничтожение защитника','capturingDefender'],['clearance','Освобождение линии','clearance'],
  ['pawn','Пешечные окончания','pawnEndgame'],['rook','Ладейные окончания','rookEndgame'],['bishop','Слоновые окончания','bishopEndgame'],['knight','Коневые окончания','knightEndgame'],['queen','Ферзевые окончания','queenEndgame']
 ];
 export function poolFor(bank,theme='all',rating=1000,limit=400,r=Math.random){
- const tags=groups.find(g=>g[0]===theme)?.[2]?.split(' ')||[];
- const pool=bank.filter(x=>tags.every(t=>x[4].split(' ').includes(t)));
+ const tags=(groups.find(g=>g[0]===theme)?.[2]||'').split(' ').filter(Boolean);
+ const pool=bank.filter(x=>{if(!tags.every(t=>x[4].split(' ').includes(t)))return false;if(theme==='counter'){try{const g=new Chess(x[1]);if(!g.isCheck())return false;uci(g,x[2].split(' ')[0]);return g.isCheck()}catch{return false}}return true});
  const ranked=pool.map(x=>({x,score:Math.abs(x[3]-rating)+r()*180})).sort((a,b)=>a.score-b.score);
  return shuffle(ranked.slice(0,Math.min(limit,ranked.length)).map(x=>x.x),r);
 }

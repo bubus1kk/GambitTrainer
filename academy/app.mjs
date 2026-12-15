@@ -12,7 +12,7 @@ function save(){try{localStorage.setItem('gambit-academy-lab-v98',JSON.stringify
 function button(text,fn,parent='actions'){const b=node('button',text);b.type='button';b.onclick=fn;$(parent).append(b);return b}
 function select(label,values,initial){const l=node('label',label),s=node('select');for(const [v,t] of values){const o=node('option',t);o.value=v;s.append(o)}if(initial!==undefined)s.value=initial;l.append(s);$('options').append(l);return s}
 function input(label,placeholder,value=''){const l=node('label',label),s=node('input');s.placeholder=placeholder;s.value=value;l.append(s);$('options').append(l);return s}
-function reset(){epoch++;controller?.abort();controller=null;engine.dispose();clearInterval(clock);clock=null;game=null;selected='';marked='';busy=false;session=null;boardFn=null;for(const id of ['options','actions','board'])$(id).replaceChildren();set('metric','');set('feedback','');set('detail','')}
+function reset(){$('board').onclick=null;epoch++;controller?.abort();controller=null;engine.dispose();clearInterval(clock);clock=null;game=null;selected='';marked='';busy=false;session=null;boardFn=null;for(const id of ['options','actions','board'])$(id).replaceChildren();set('metric','');set('feedback','');set('detail','')}
 function actions(){ $('actions').replaceChildren() }
 function drawChess({position=game,orientation=black,click=boardFn,labels=false,targets=[],highlight=marked,manualPieces=null}={}){
  const b=$('board');b.replaceChildren();b.style.setProperty('--n',8);
@@ -52,11 +52,11 @@ function logicMode(){
  const size=select('Размер',[5,6,7,8,9,10].map(n=>[n,n+' × '+n]));let p,marks,errors=0,finished=false;
  function fresh(){p=logic(+size.value);if(!p){say('Не удалось создать однозначную задачу. Повтори или выбери меньший размер.');$('board').replaceChildren();return}marks=new Map();errors=0;finished=false;paint()}
  function paint(){if(!p)return;const b=$('board');b.replaceChildren();b.style.setProperty('--n',p.n);const solved=[...marks.values()].filter(x=>x==='n').length;set('metric',solved+'/'+p.n+' · ошибок '+errors);
-  for(let i=0;i<p.regions.length;i++){const a=node('button',marks.get(i)==='n'?'♞':marks.get(i)==='x'?'×':'');a.className='sq';a.style.background=colors[p.regions[i]];a.setAttribute('aria-label','Строка '+(Math.floor(i/p.n)+1)+', столбец '+(i%p.n+1)+', область '+(p.regions[i]+1));a.onclick=()=>{if(finished)return;if(marks.has(i))marks.delete(i);else marks.set(i,'x');paint()};a.oncontextmenu=e=>{e.preventDefault();place(i)};a.ondblclick=()=>place(i);a.dataset.logic=i;b.append(a)}
+  for(let i=0;i<p.regions.length;i++){const a=node('button',marks.get(i)==='n'?'♞':marks.get(i)==='x'?'×':'');a.className='sq';a.style.background=colors[p.regions[i]];a.setAttribute('aria-label','Строка '+(Math.floor(i/p.n)+1)+', столбец '+(i%p.n+1)+', область '+(p.regions[i]+1));a.onclick=()=>{if(finished)return;if(marks.has(i)){marks.delete(i);paint()}else if(placing)place(i);else{marks.set(i,'x');paint()}};a.oncontextmenu=e=>{e.preventDefault();place(i)};a.ondblclick=()=>place(i);a.dataset.logic=i;b.append(a)}
   if(solved===p.n&&!finished){finished=true;memory.logic=(memory.logic||0)+1;save();say('Решено!')}
  }
  function place(i){if(finished)return;if(p.solution[Math.floor(i/p.n)]!==i%p.n){errors++;say('Здесь коня быть не может.');paint();return}marks.set(i,'n');paint()}
- let placing=false;const toggle=button('Режим: пометки',()=>{placing=!placing;toggle.textContent=placing?'Режим: кони':'Режим: пометки'});$('board').onclick=e=>{if(!placing||!e.target.dataset.logic)return;place(+e.target.dataset.logic)};
+ let placing=false;const toggle=button('Режим: пометки',()=>{placing=!placing;toggle.textContent=placing?'Режим: кони':'Режим: пометки'});
  button('Подсказка',()=>{if(!p||finished)return;const row=p.solution.findIndex((c,y)=>marks.get(y*p.n+c)!=='n');if(row>=0)place(row*p.n+p.solution[row])});
  button('Новая',fresh);size.onchange=fresh;fresh();
 }
@@ -73,7 +73,7 @@ function puzzleMode(){
  const stop=t=>{active=false;done=true;clearInterval(clock);say(t);if(kind==='sprint'||kind==='survival'){memory[kind]=Math.max(memory[kind]||0,solved);save();set('detail','Рекорд: '+memory[kind])}actions();button('Начать заново',()=>navigate(kind));draw()};
  function persistWood(){if(kind!=='wood')return;memory.wood={ids:pool.map(x=>x[0]),round,index,solved,errors,theme:theme.value,rating:rating.value,elapsed:Date.now()-startAt,times:memory.wood?.times||[]};save()}
  function next(){if(!active)return;if(kind==='sprint'&&Date.now()>=deadline){stop('Время вышло.');return}
-  if(index>=pool.length){if(kind==='wood'){const elapsed=Date.now()-startAt;memory.wood.times.push(elapsed);save();if(round===7){persistWood();stop('Семь циклов завершены.');return}round++;index=0;startAt=Date.now();say('Новый цикл.')}else if(kind==='practice'){stop('Подборка исчерпана. Выбери новую тему.');return}else{stop('Подборка завершена.');return}}
+  if(index>=pool.length){if(kind==='wood'){const elapsed=Date.now()-startAt;memory.wood.times.push(elapsed);save();if(round===7){persistWood();memory.wood.completed=true;save();stop('Семь циклов завершены.');return}round++;index=0;startAt=Date.now();say('Новый цикл.')}else if(kind==='practice'){stop('Подборка исчерпана. Выбери новую тему.');return}else{stop('Подборка завершена.');return}}
   row=pool[index];if(!row){stop('Нет задач этой темы.');return}game=new Chess(row[1]);line=row[2].split(' ');offset=0;black=game.turn()==='b';selected='';marked='';done=false;set('detail','Рейтинг '+row[3]+' · '+(line.length+1)/2+' ход(а)');say('Твой ход');draw();update();persistWood();
  }
  function tap(s){if(!active||done||busy)return;if(game.get(s)?.color===game.turn()){selected=s;marked='';draw();return}if(!selected)return;const moves=game.moves({square:selected,verbose:true}).filter(m=>m.to===s);if(!moves.length){say('Нелегальный ход.');return}let m=moves[0];if(moves.length>1){choosePromotion(moves,chosen=>attempt(moveUci(chosen)));return}attempt(moveUci(m))}
@@ -88,11 +88,11 @@ function puzzleMode(){
   if(kind==='practice')button('Следующая задача',()=>{if(!done)index++;next()});
  }button('Завершить',()=>{persistWood();stop('Тренировка завершена.')})}
  async function start(resume=false){const e=epoch;try{say('Загрузка базы…');const b=await loadBank();if(e!==epoch)return;
-  if(resume&&memory.wood){const old=memory.wood,map=new Map(b.map(x=>[x[0],x]));pool=old.ids.map(id=>map.get(id)).filter(Boolean);if(pool.length!==old.ids.length)throw Error('Набор изменился. Начни новый цикл.');round=old.round;index=old.index;solved=old.solved;errors=old.errors;startAt=Date.now()-old.elapsed}
+  if(resume&&memory.wood){const old=memory.wood;theme.value=old.theme;rating.value=old.rating;amount.value=String(old.ids.length);const map=new Map(b.map(x=>[x[0],x]));pool=old.ids.map(id=>map.get(id)).filter(Boolean);if(pool.length!==old.ids.length)throw Error('Набор изменился. Начни новый цикл.');round=old.round;index=old.index;solved=old.solved;errors=old.errors;startAt=Date.now()-old.elapsed}
   else {const n=kind==='wood'?+amount.value:kind==='practice'?500:1000;pool=poolFor(b,theme.value,+rating.value,n);if(kind==='wood'&&pool.length<n)throw Error('В этой теме меньше '+n+' задач. Выбери все темы или меньший набор.');if(!pool.length)throw Error('В базе нет задач выбранной темы.');if(kind==='sprint'||kind==='survival')pool.sort((a,b)=>a[3]-b[3]);index=0;round=1;solved=errors=streak=0;startAt=Date.now();if(kind==='wood')memory.wood={times:[]}}
   active=true;usedSkip=false;for(const s of [theme,rating,amount])if(s)s.disabled=true;standardActions();if(kind==='sprint'){deadline=Date.now()+180000;clock=setInterval(()=>Date.now()>=deadline?stop('Время вышло. Решено: '+solved):update(),200)}next();
  }catch(e){if(token===epoch)say(e.message)}}
- button('Начать',()=>start());if(kind==='wood'&&memory.wood?.ids?.length){button('Продолжить',()=>start(true));set('detail','Сохранён цикл '+memory.wood.round+' · '+memory.wood.index+'/'+memory.wood.ids.length)}
+ button('Начать',()=>start());if(kind==='wood'&&memory.wood?.ids?.length&&!memory.wood.completed){button('Продолжить',()=>start(true));set('detail','Сохранён цикл '+memory.wood.round+' · '+memory.wood.index+'/'+memory.wood.ids.length)}
 }
 function choosePromotion(moves,fn){busy=true;const box=node('div');box.className='promotion';for(const m of moves){const b=node('button',glyph[m.promotion]);b.onclick=()=>{box.remove();busy=false;fn(m)};box.append(b)}const cancel=node('button','Отмена');cancel.onclick=()=>{box.remove();busy=false};box.append(cancel);$('actions').append(box)}
 function interactiveTap(s,fn){if(!game||busy)return;if(game.get(s)?.color===game.turn()){selected=s;drawChess({click:boardFn});return}if(!selected)return;const moves=game.moves({square:selected,verbose:true}).filter(m=>m.to===s);if(!moves.length){say('Нелегальный ход.');return}if(moves.length>1){choosePromotion(moves,fn);return}fn(moves[0])}

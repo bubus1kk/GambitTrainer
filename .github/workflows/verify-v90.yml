@@ -23,9 +23,9 @@ jobs:
         run: |
           node --check app.js
           node --check sw.js
-          for f in engine/*.mjs tactics/*.mjs review/*.mjs training/*.mjs play/*.mjs ui/*.mjs tests/*.mjs; do node --check "$f"; done
+          for f in engine/*.mjs tactics/*.mjs review/*.mjs training/*.mjs academy/*.mjs play/*.mjs ui/*.mjs tests/*.mjs; do node --check "$f"; done
       - name: Unit and exhaustive position tests
-        run: node --test tests/engine.test.mjs tests/tactics.test.mjs tests/review.test.mjs tests/training.test.mjs tests/play.test.mjs tests/snapshot.test.mjs tests/ui.test.mjs tests/practice.test.mjs tests/difficulty.test.mjs tests/review-presentation.test.mjs tests/review-explain.test.mjs tests/defense.test.mjs tests/variety.test.mjs tests/warmup.test.mjs tests/real-puzzles.test.mjs
+        run: node --test tests/engine.test.mjs tests/tactics.test.mjs tests/review.test.mjs tests/training.test.mjs tests/play.test.mjs tests/snapshot.test.mjs tests/ui.test.mjs tests/practice.test.mjs tests/difficulty.test.mjs tests/review-presentation.test.mjs tests/review-explain.test.mjs tests/defense.test.mjs tests/variety.test.mjs tests/warmup.test.mjs tests/real-puzzles.test.mjs tests/academy.test.mjs
       - name: Install browsers
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
@@ -46,6 +46,7 @@ jobs:
           node tests/defense-browser.test.mjs
           node tests/variety-browser.test.mjs
           node tests/real-puzzles-browser.test.mjs
+          node tests/academy-browser.test.mjs
       - name: Responsive navigation and offline integration
         if: matrix.suite == 'ui'
         run: |

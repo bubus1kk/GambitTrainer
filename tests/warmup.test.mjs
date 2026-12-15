@@ -16,7 +16,7 @@ test('warmup covers every category before repeats for multiple cycles, densities
   const cycle=s.items.slice(Math.floor(i/40)*40);assert.ok(!cycle.some(x=>x.category===c.category));
   s=finishItem({...s,current:c},'clean',1001+i);
  }
- assert.equal(s.items.length,72);for(let i=0;i<72;i+=24)assert.equal(new Set(s.items.slice(i,i+24).map(x=>x.category)).size,24);
+ assert.equal(s.items.length,120);for(let i=0;i<120;i+=40)assert.equal(new Set(s.items.slice(i,i+40).map(x=>x.category)).size,40);
 });
 test('warmup adapts to weaknesses and preserves a generated card through reload without adding a fixed card',()=>{
  const now=1000,events=Array.from({length:5},(_,i)=>({category:'retreat',outcome:'assisted',at:now+i}));
