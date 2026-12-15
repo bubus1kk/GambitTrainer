@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const b=await type.launch({headless:true});try{
   const p=await b.newPage({viewport:{width:393,height:852},reducedMotion:'reduce'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('http://127.0.0.1:8765/release-960.html');await p.locator('#gambit2[data-ui=ready]').waitFor();
+  await p.goto('http://127.0.0.1:8765/release-970.html');await p.locator('#gambit2[data-ui=ready]').waitFor();
   await p.locator('#uiNav [data-route=learnHub]').click();await p.locator('#gLearnHub [data-route=practiceDefense]').click();
   const ready=()=>p.locator('#taBoard[data-state=ready]').waitFor({timeout:35000});await ready();
   assert.equal(await p.locator('#taExplanation').isVisible(),false);assert.equal(await p.locator('#taProgress').isVisible(),false);
