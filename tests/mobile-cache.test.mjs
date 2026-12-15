@@ -6,8 +6,8 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const b=await type.launch({headless:true});
  try{
   const p=await b.newPage({viewport:{width:393,height:852},reducedMotion:'no-preference'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.route('**/app.js?v=970',r=>r.fulfill({contentType:'text/javascript',body:app}));
-  await p.goto('http://127.0.0.1:8765/?v=970');
+  await p.route('**/app.js?v=980',r=>r.fulfill({contentType:'text/javascript',body:app}));
+  await p.goto('http://127.0.0.1:8765/?v=980');
   for(const [route,id] of [['home','gHome'],['learnHub','gLearnHub'],['analysisHub','gAnalysisHub'],['play','gPlay'],['home','gHome']]){
    await p.locator('#uiNav [data-route='+route+']').click();
    await p.locator('#'+id).waitFor({state:'visible'});
