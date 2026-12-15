@@ -1,7 +1,7 @@
 import {TASKS,CATEGORIES,DEFENSE_CATEGORIES} from '../tactics/data.mjs';
 import {nextWarm,warmRecent,warmWeights} from './warmup.mjs?v=970';
 import {readProgress} from '../tactics/progress.mjs';
-import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=920';
+import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=960';
 import {difficulty} from '../tactics/difficulty.mjs?v=920';
 import {read as readPersonal} from '../review/collection.mjs';
 import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily,recordWarmEvent} from './model.mjs?v=970';

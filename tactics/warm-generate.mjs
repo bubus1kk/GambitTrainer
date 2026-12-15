@@ -34,7 +34,7 @@ function acceptable(task,result){
  const answers=Object.entries(result.answers),wrong=answers.filter(([,r])=>!r.ok);
  if(!wrong.length)return false;
  if(scan(task.category))return wrong.length>=2;
- if(result.valid.length/answers.length>.75)return false;
+ if(result.valid.length/answers.length>.9)return false;
  if(['avoidTrade','safeExchange'].includes(task.category)){
   const g=new Chess(task.fen);
   if(!g.moves({verbose:true}).some(m=>m.captured&&m.to===task.goal.target&&!result.answers[moveUci(m)]?.ok&&result.answers[moveUci(m)]?.line?.length>1))return false;
@@ -83,7 +83,7 @@ export function minePosition(g,category,level,random=Math.random){
   }
   return null;
  }
- for(const target of [...new Set(captures.map(m=>m.to))].sort(()=>0)){
+ for(const target of [...new Set(captures.map(m=>m.to))]){
   const choices=captures.filter(m=>m.to===target);
   if(['safeExchange','avoidTrade'].includes(category)){
    if(category==='safeExchange'&&choices.length<2)continue;
@@ -122,7 +122,7 @@ function chooseMove(g,random){
 }
 function matchesDensity(n,d){return d==='dense'?n>=22:d==='medium'?n>=11&&n<=23:n<=12}
 export function generateWarm({category,level=1,density='auto',recent=[],history=[],random=Math.random,gameBudget=1200}={}){
- const excluded=new Set(),signatures=new Set(history.slice(-12).map(x=>x.signature).filter(Boolean));
+ const excluded=new Set(),signatures=new Set(history.filter(x=>x.signature?.startsWith(category+':')).slice(-4).map(x=>x.signature));
  for(const fen of [...recent,...history.map(x=>x.fen)].filter(Boolean))try{excluded.add(layoutKey(fen))}catch{}
  let alternate=null;
  const accept=out=>{
