@@ -7,9 +7,10 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await p.goto('http://127.0.0.1:8765/release-950.html');await p.locator('#gambit2[data-ui=ready]').waitFor();
   await p.locator('#uiNav [data-route=learnHub]').click();
   await p.locator('#gLearnHub [data-route=practiceDefense]').click();
-  assert.equal(await p.locator('#taCategory').inputValue(),'defenseMix');
   const ready=()=>p.locator('#taBoard[data-state=ready]').waitFor({timeout:35000});
+  await p.waitForFunction(()=>document.querySelector('#taCategory').value==='defenseMix');
   await ready();
+  assert.equal(await p.locator('#taCategory').inputValue(),'defenseMix');
   for(const category of ['defenseScan','retreat','guard','counterCapture','escapeFork','keepGuard','avoidTrade','safeExchange','blindDefense']){
    await p.locator('#taCategory').selectOption(category);await ready();
    assert.equal(await p.locator('#taBoard .sq').count(),64);
