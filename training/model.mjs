@@ -80,7 +80,8 @@ export function activeElapsed(session,since,now){return Math.max(0,Math.min(sess
 export function pauseSession(session,since,now){return {...session,elapsedMs:activeElapsed(session,since,now)}}
 export function finishItem(session,outcome,now){
   if(!session.current||session.current.outcome)return session;
-  const item={id:session.current.id,outcome,at:now};
+  const {id,category,level,density,task}=session.current;
+  const item={id,outcome,at:now,...(category?{category,level,density,fen:task?.fen||'',signature:task?.signature||'',source:task?.source||''}:{})};
   return {...session,current:{...session.current,outcome},items:[...session.items,item]};
 }
 export function finishSession(state,session,now){
@@ -93,4 +94,10 @@ export function daily(events,now,days=14){
   const today=new Date(now);
   for(let i=days-1;i>=0;i--){const a=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i),b=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i+1);let clean=0,other=0;for(const e of events)if(e.at>=+a&&e.at<+b){if(e.outcome==='clean')clean++;else other++}result.push({at:+a,clean,other})}
   return result;
+}
+
+// Generated warm-up outcomes belong to history, not to the fixed spaced-repetition deck.
+export function recordWarmEvent(state,current,outcome,at){
+ if(!current?.category||!['clean','assisted','skip'].includes(outcome))return state;
+ return {...state,events:[...state.events,{id:current.id,category:current.category,level:current.level,outcome,at,generated:true}].slice(-3000)};
 }

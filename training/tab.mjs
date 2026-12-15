@@ -1,12 +1,13 @@
-import {TASKS,CATEGORIES} from '../tactics/data.mjs';
+import {TASKS,CATEGORIES,DEFENSE_CATEGORIES} from '../tactics/data.mjs';
+import {nextWarm,warmRecent,warmWeights} from './warmup.mjs?v=970';
 import {readProgress} from '../tactics/progress.mjs';
-import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=920';
+import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=960';
 import {difficulty} from '../tactics/difficulty.mjs?v=920';
 import {read as readPersonal} from '../review/collection.mjs';
-import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily} from './model.mjs';
+import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily,recordWarmEvent} from './model.mjs?v=970';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
-const titles=Object.fromEntries(CATEGORIES.map(([id,title])=>[id,title]));
-const groupNames={defense:'Защита атакованных фигур',safeCapture:'Безопасное взятие',pin:'Связки и выход из них',preventMate:'Защита от мата',fork:'Вилки'};
+const allCategories=[...CATEGORIES,...DEFENSE_CATEGORIES],titles=Object.fromEntries(allCategories.map(([id,title])=>[id,title]));
+const groupNames={awareness:'Внимание к угрозам',protection:'Защита фигур',trades:'Взятия и размены',king:'Безопасность короля',tactics:'Тактические комбинации'};
 const levelNames={1:'лёгкие',2:'средние',3:'трудные'};
 let storage=null;try{storage=localStorage}catch{}
 let state=read(storage),legacy=readProgress(storage),since=null,tab='train',nextRecommendation=null,lastCheckpoint=0;
@@ -21,6 +22,10 @@ function openTask(id,locked=false){
   root.dispatchEvent(new CustomEvent('gambit:training-request',{detail:{id,lock:locked}}));
   if(tab!=='tactics')root.querySelector('[data-tab="tactics"]').click();
 }
+function openWarm(current){
+  root.dispatchEvent(new CustomEvent('gambit:training-request',{detail:{lock:true,warm:{...current,history:warmRecent(state)}}}));
+  if(tab!=='tactics')navigate('tactics');
+}
 function navigate(t){root.querySelector('[data-tab="'+t+'"]').click()}
 function mmss(ms){const n=Math.max(0,Math.ceil(ms/1000));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 function describe(t){return titles[t.category]+' · '+levelNames[t.level]}
@@ -33,10 +38,10 @@ function updateWarm(){
   const clean=s.items.filter(i=>i.outcome==='clean').length;
   text('trWarmCount','Задач: '+s.items.length+' · чисто: '+clean);
   $('trWarmProgress').max=s.targetMs;$('trWarmProgress').value=elapsed;
-  $('trWarmNext').disabled=!running();
+  $('trWarmNext').disabled=!running()||$('taBoard').dataset.state==='moving';
   $('trWarmNext').textContent=s.current?.outcome?'Следующая':'Пропустить задачу';
   $('trWarmPause').textContent=running()?'Пауза':'Продолжить';
-  text('trWarmStatus',!running()?'Пауза. При продолжении незавершённая позиция начнётся заново.':s.current?.outcome?'Разбери ответ, затем переходи дальше.':'Не спеши: проверь шахи, взятия и угрозы.');
+  text('trWarmStatus',!running()?'Пауза':s.current?.outcome?'Разбор перед следующей задачей':s.current?.task?'':s.current?.failed?'Не удалось подобрать позицию. Можно пропустить.':'Подбираю новую позицию…');
 }
 function renderDashboard(){
   const n=now(),rows=stats(TASKS,state,legacy,n),list=Object.values(rows);
@@ -46,7 +51,7 @@ function renderDashboard(){
   text('trAccuracy',recent.length?Math.round(clean/recent.length*100)+'% ('+recent.length+')':'Нет данных');
   text('trSessions',state.sessions.length);
   text('trStorage',storage?'История и расписание хранятся на этом устройстве.':'Хранилище недоступно: тренировка сохранится только до закрытия страницы.');
-  const w=weights(rows),weightsEl=$('trWeights');weightsEl.replaceChildren();
+  const w=warmWeights(state.events),weightsEl=$('trWeights');weightsEl.replaceChildren();
   for(const [id,p] of Object.entries(w)){
     const row=element('div','','tr-weight'),track=element('div','','track'),fill=element('div','','fill');
     fill.style.width=p+'%';track.append(fill);row.append(element('span',groupNames[id]),element('strong',Math.round(p)+'%'),track);weightsEl.append(row);
@@ -61,13 +66,13 @@ function renderDashboard(){
   const personal=readPersonal(storage),unresolved=personal.filter(x=>!x.solved).length;
   text('trPersonal','Ошибки из своих партий: '+unresolved+' на повторение из '+personal.length+'. Категории не определяются автоматически по потере оценки.');
   const categories=$('trCategories');categories.replaceChildren();
-  const order=[...CATEGORIES].sort(([a],[b])=>+!!rows[b]?.weak-+!!rows[a]?.weak||(rows[b]?.due||0)-(rows[a]?.due||0));
+  const order=[...allCategories].sort(([a],[b])=>+!!rows[b]?.weak-+!!rows[a]?.weak||(rows[b]?.due||0)-(rows[a]?.due||0));
   for(const [id,title] of order){
-    const r=rows[id];if(!r)continue;
+    const r=rows[id]||{total:0,solved:0,wrong:0,due:0,recent:[],clean:0,targetLevel:difficulty(generated,id).level};
     const row=element('div','','tr-cat'),details=element('div'),heading=element('strong',title);
     if(r.weak)heading.classList.add('tr-weak');
     const rate=r.recent.length?r.clean+'/'+r.recent.length+' чистых':'нет новых попыток';
-    details.append(heading,element('div','Решено '+r.solved+'/'+r.total+' · ошибок '+r.wrong+' · к повторению '+r.due,'mut'),element('div',rate+' · уровень: '+levelNames[r.targetLevel]+(r.weak?' · слабая сторона':r.recent.length<3?' · мало данных':''),'mut'));
+    details.append(heading);if(r.total)details.append(element('div','Повторение: '+r.solved+'/'+r.total+' · к повторению '+r.due,'mut'));else details.append(element('div','Новые позиции · '+levelNames[r.targetLevel],'mut'));
     const gen=generated.counts[id],d=difficulty(generated,id);if(gen?.solved||gen?.wrong){details.append(element('div','Новые позиции: '+(gen.solved||0)+' решено · '+(gen.wrong||0)+' ошибок','mut'));details.append(element('div','Адаптивный уровень: '+['','лёгкий','средний','сложный'][d.level],'mut'));for(const n of [1,2,3]){const r=generated.byLevel?.[id]?.[n];if(r)details.append(element('div',['','Лёгкие','Средние','Сложные'][n]+': '+r.clean+' чистых · '+r.error+' с ошибкой · '+r.assisted+' с подсказкой · '+r.skip+' пропусков','mut'))}}
     const btn=element('button','Тренировать');btn.type='button';btn.onclick=()=>{root.dispatchEvent(new CustomEvent('gambit:practice-category',{detail:{category:id}}));navigate('tactics')};
     row.append(details,btn);categories.append(row);
@@ -104,19 +109,18 @@ function end(){
 function next(){
   const s=state.active;if(!s||!running()||$('taBoard').dataset.state==='moving')return;
   const t=now();if(activeElapsed(s,since,t)>=s.targetMs){end();return}
-  if(s.current&&!s.current.outcome){state=applyEvent(state,{id:s.current.id,kind:'skip',at:t},legacy);state={...state,active:finishItem(s,'skip',t)}}
-  const picked=pickWarm(TASKS,state,legacy,state.active,t);
-  if(!picked){end();return}
-  state={...state,active:{...state.active,current:{id:picked.id,outcome:null}}};
-  checkpoint(t);openTask(picked.id,true);updateWarm();
+  if(s.current&&!s.current.outcome){state=s.current.category?recordWarmEvent(state,s.current,'skip',t):applyEvent(state,{id:s.current.id,kind:'skip',at:t},legacy);state={...state,active:finishItem(s,'skip',t)}}
+  const current=nextWarm(state.active,state.events,readGenerated(storage));
+  state={...state,active:{...state.active,current}};
+  checkpoint(t);openWarm(current);updateWarm();
 }
 function resume(){
   if(!state.active||running()||document.hidden)return;
   if(state.active.elapsedMs>=state.active.targetMs){end();return}
   since=now();lastCheckpoint=since;
   if(!state.active.current||state.active.current.outcome){next();return}
-  if(!taskBy(state.active.current.id)){state={...state,active:{...state.active,current:null}};next();return}
-  openTask(state.active.current.id,true);updateWarm();
+  if(!state.active.current.category){state={...state,active:{...state.active,current:null}};next();return}
+  openWarm(state.active.current);updateWarm();
 }
 $('trStart').onclick=()=>{if(state.active)return;state={...state,active:startSession(+$('trMinutes').value,now())};persist();resume()};
 $('trResume').onclick=resume;$('trEnd').onclick=end;
@@ -124,8 +128,25 @@ $('trWarmNext').onclick=next;$('trWarmPause').onclick=()=>{if(running()){pause()
 $('trWarmFinish').onclick=()=>{end();navigate('training')};
 $('trPractice').onclick=()=>{if(nextRecommendation)openTask(nextRecommendation.id)};
 $('trPersonalOpen').onclick=()=>navigate('review');
+root.addEventListener('gambit:warm-ready',e=>{
+  if(!running()||state.active.current?.id!==e.detail.id)return;
+  const current={...state.active.current,task:e.detail.task,failed:false};
+  state={...state,active:{...state.active,current}};checkpoint();updateWarm();
+});
+root.addEventListener('gambit:warm-failed',e=>{
+  if(!running()||state.active.current?.id!==e.detail.id)return;
+  state={...state,active:{...state.active,current:{...state.active.current,failed:true}}};persist();updateWarm();
+});
 root.addEventListener('gambit:tactic-event',e=>{
-  const d=e.detail;if(!taskBy(d.id))return;
+  const d=e.detail;
+  if(d.warmId){
+    const s=state.active;if(!running()||s.current?.id!==d.warmId||s.current.outcome)return;
+    const current={...s.current,mistake:s.current.mistake||d.kind==='wrong',assisted:s.current.assisted||d.kind==='hint'};
+    state={...state,active:{...s,current}};
+    if(d.kind==='solved'){const outcome=d.pure&&!current.mistake&&!current.assisted?'clean':'assisted';state=recordWarmEvent(state,current,outcome,d.at);state={...state,active:finishItem(state.active,outcome,d.at)};checkpoint(d.at)}
+    persist();updateWarm();return;
+  }
+  if(!taskBy(d.id))return;
   state=applyEvent(state,d,legacy);
   legacy={...legacy,[d.id]:d.row};
   if(running()&&state.active.current?.id===d.id&&d.kind==='solved'&&!state.active.current.outcome){
