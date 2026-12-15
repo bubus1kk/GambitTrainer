@@ -42,7 +42,7 @@ function drawChess({position=game,orientation=black,click=boardFn,labels=mode!==
  return before?animateBoard(b,before,move,motion):Promise.resolve();
 }
 function say(t){set('feedback',t);$('feedback').parentElement.dataset.kind=/Верно|Готово|Решено!|Цель выполнена/.test(t)?'good':/Нелегальный|Не совпадает|Так фигура|не может|ухудшает|Первая ошибка/.test(t)?'bad':''}
-function navigate(id){reset();mode=id;for(const el of $('modes').children){const on=el.dataset.mode===id;el.classList.toggle('active',on);el.setAttribute('aria-pressed',String(on))}$('modeIcon').innerHTML=icon(id);$('placeholderIcon').innerHTML=icon(id);set('title',modes.find(m=>m[0]===id)[1]);({basics:basicMode,coordinates:coordinateMode,logic:logicMode,practice:puzzleMode,endgame:endgameMode,wood:puzzleMode,sprint:puzzleMode,survival:puzzleMode,rival:rivalMode,analysis:analysisMode})[id]()}
+function navigate(id){reset();mode=id;for(const el of $('modes').children){const on=el.dataset.mode===id;el.classList.toggle('active',on);el.setAttribute('aria-pressed',String(on))}const nav=$('modes'),item=nav.querySelector('[data-mode='+id+']');if(nav.scrollWidth>nav.clientWidth&&item){const left=item.offsetLeft-nav.offsetLeft;nav.scrollLeft=Math.max(0,left-(nav.clientWidth-item.offsetWidth)/2)}$('modeIcon').innerHTML=icon(id);$('placeholderIcon').innerHTML=icon(id);set('title',modes.find(m=>m[0]===id)[1]);({basics:basicMode,coordinates:coordinateMode,logic:logicMode,practice:puzzleMode,endgame:endgameMode,wood:puzzleMode,sprint:puzzleMode,survival:puzzleMode,rival:rivalMode,analysis:analysisMode})[id]()}
 for(const [id,title] of modes){const b=button(title,()=>navigate(id),'modes');b.dataset.mode=id;b.insertAdjacentHTML('afterbegin',icon(id))}
 function basicMode(){
  set('subtitle','Собери пять целей, используя правила движения выбранной фигуры.');
@@ -85,7 +85,7 @@ function puzzleMode(){
  const token=epoch,kind=mode;
  const update=()=>{set('metric',kind==='sprint'?Math.max(0,Math.ceil((deadline-Date.now())/1000))+' с · '+solved:kind==='wood'?'Цикл '+round+'/7 · '+index+'/'+pool.length:'Решено '+solved+' · ошибок '+errors)};
  const draw=()=>drawChess({click:s=>tap(s),orientation:black});
- const stop=t=>{active=false;done=true;clearInterval(clock);say(t);if(kind==='sprint'||kind==='survival'){memory[kind]=Math.max(memory[kind]||0,solved);save();set('detail','Рекорд: '+memory[kind])}actions();button('Начать заново',()=>navigate(kind));draw()};
+ const stop=t=>{active=false;done=true;busy=false;clearBoardMotion($('board'));clearInterval(clock);say(t);if(kind==='sprint'||kind==='survival'){memory[kind]=Math.max(memory[kind]||0,solved);save();set('detail','Рекорд: '+memory[kind])}actions();button('Начать заново',()=>navigate(kind));draw()};
  function persistWood(){if(kind!=='wood')return;memory.wood={ids:pool.map(x=>x[0]),round,index,solved,errors,theme:theme.value,rating:rating.value,elapsed:Date.now()-startAt,times:memory.wood?.times||[]};save()}
  function next(){if(!active)return;if(kind==='sprint'&&Date.now()>=deadline){stop('Время вышло.');return}
   if(index>=pool.length){if(kind==='wood'){const elapsed=Date.now()-startAt;memory.wood.times.push(elapsed);save();if(round===7){persistWood();memory.wood.completed=true;save();stop('Семь циклов завершены.');return}round++;index=0;startAt=Date.now();say('Новый цикл.')}else if(kind==='practice'){stop('Подборка исчерпана. Выбери новую тему.');return}else{stop('Подборка завершена.');return}}
@@ -140,16 +140,16 @@ function analysisMode(){
  const side=select('Очередь хода',[['w','Белые'],['b','Чёрные']]);
  let editing=false;
  function paint(){drawChess({click:boardFn});fen.value=game.fen();side.value=game.turn()}
- function updatePosition(){selected='';marked='';editing=true;paint();say('Отредактируй позицию, затем нажми «Проверить FEN».')}
+ function updatePosition(){pendingMove=lastMove='';selected='';marked='';editing=true;paint();say('Отредактируй позицию, затем нажми «Проверить FEN».')}
  function validate(){const f=game.fen().split(' ');f[1]=side.value;f[2]='-';f[3]='-';const checked=legalFen(Chess,f.join(' '));const pieces=checked.board().flat().filter(Boolean);for(const c of ['w','b']){if(pieces.filter(p=>p.color===c&&p.type==='k').length!==1)throw Error('Нужен один король каждого цвета.');if(pieces.some(p=>p.type==='p'&&/[18]$/.test(p.square)))throw Error('Пешка не может стоять на первой или восьмой горизонтали.')}game=checked;editing=false;tool.value='play';selected='';marked='';paint()}
  boardFn=s=>{if(busy)return;if(tool.value!=='play'){if(tool.value==='erase')game.remove(s);else{const [color,type]=tool.value;game.remove(s);if(!game.put({color,type},s)){say('Эту фигуру нельзя поставить сюда.');paint();return}}updatePosition();return}if(editing){say('Сначала проверь FEN.');return}interactiveTap(s,m=>{playMove(game,moveUci(m));selected='';marked='';paint()})};
  game=new Chess();black=false;paint();
  side.onchange=()=>{if(busy){side.value=game.turn();return}const f=game.fen().split(' ');f[1]=side.value;f[2]='-';f[3]='-';try{game=new Chess(f.join(' '),{skipValidation:true});updatePosition()}catch(e){say(e.message)}};
- button('Загрузить FEN',()=>{if(busy)return;try{game=legalFen(Chess,fen.value);editing=false;tool.value='play';selected='';marked='';paint();say('Позиция загружена.')}catch(e){say(e.message)}});
+ button('Загрузить FEN',()=>{if(busy)return;try{game=legalFen(Chess,fen.value);pendingMove=lastMove='';editing=false;tool.value='play';selected='';marked='';paint();say('Позиция загружена.')}catch(e){say(e.message)}});
  button('Проверить FEN',()=>{if(busy)return;try{validate();say('Позиция готова.')}catch(e){say(e.message)}});
  button('Очистить доску',()=>{if(busy)return;game.clear();tool.value='wk';updatePosition()});
- button('Начальная',()=>{if(busy)return;game=new Chess();tool.value='play';editing=false;selected='';marked='';paint()});
- button('Назад',()=>{if(busy||editing)return;game.undo();selected='';paint()});
+ button('Начальная',()=>{if(busy)return;game=new Chess();pendingMove=lastMove='';tool.value='play';editing=false;selected='';marked='';paint()});
+ button('Назад',()=>{if(busy||editing)return;game.undo();pendingMove=lastMove='';selected='';paint()});
  button('Перевернуть',()=>{black=!black;paint()});
  button('Stockfish',async()=>{if(busy)return;if(editing){try{validate()}catch(e){say(e.message);return}}const e=epoch;busy=true;say('Анализ…');try{const r=await engine.analyze({fen:game.fen(),turn:game.turn(),budget:'normal'});if(e!==epoch)return;busy=false;marked=r.best?.slice(0,2)||'';say(r.best?'Лучший ход: '+r.best:'Нет ходов');set('detail',r.info?('Оценка: '+(r.info.kind==='mate'?'M'+r.info.value:(r.info.value/100).toFixed(2))+' · '+r.info.pv.join(' ')):'');paint()}catch(err){if(e===epoch){busy=false;say(err.message)}}});
 

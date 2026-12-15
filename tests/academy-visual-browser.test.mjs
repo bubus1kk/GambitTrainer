@@ -16,7 +16,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await move('d7','d5');await move('e4','d5');assert.equal(await p.locator('#board .piece-art').count(),31);
   await p.locator('#motionToggle').click();assert.equal(await p.locator('#motionToggle').getAttribute('aria-pressed'),'false');await p.evaluate(()=>window.motionSeen=false);
   await move('g8','f6');assert.equal(await p.evaluate(()=>window.motionSeen),false);
-  for(const width of [320,393,768,1024,1440]){await p.setViewportSize({width,height:900});const m=await metrics();assert.ok(m.scroll<=width+1,JSON.stringify(m));assert.ok(Math.abs(m.width-m.height)<2);if(width<=393)assert.ok(m.width>=width-24,JSON.stringify(m))}
+  for(const width of [320,393,768,807,1024,1440]){await p.setViewportSize({width,height:900});const m=await metrics();assert.ok(m.scroll<=width+1,JSON.stringify(m));assert.ok(Math.abs(m.width-m.height)<2);if(width<=393)assert.ok(m.width>=width-24,JSON.stringify(m));if(width===807)assert.ok(m.width>=700,JSON.stringify(m))}
   await p.locator('#modes [data-mode=basics]').click();assert.equal(await p.locator('#board .piece-art').count(),1);assert.equal(await p.locator('#board .goal-star svg').count(),5);
   assert.deepEqual(errors,[]);console.log(name,'academy SVG pieces, movement/capture, toggle, legal highlights and responsive layout passed');
  }finally{await b.close()}
