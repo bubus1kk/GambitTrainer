@@ -19,3 +19,26 @@
 #gambit2 #taPromotion{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:95vw}
 #gambit2 #taPromotion::backdrop{background:#0009}
 @media(min-width:850px){#gambit2 .ta-layout{grid-template-columns:minmax(0,1fr) minmax(300px,400px);align-items:start;gap:24px}#gambit2 .ta-board-zone{max-width:min(650px,calc(100vh - 170px));width:100%;justify-self:center}#gambit2 .ta-panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:19px}#gambit2 .ta-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}#gambit2 .ta-filters label:last-child{grid-column:auto;align-self:end}#gambit2 #gTabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Compact practice: details remain accessible without occupying board space. */
+#gambit2 #gTactics .ta-layout{gap:8px}
+#gambit2 #gTactics .ta-task{margin:0 0 7px}
+#gambit2 #gTactics #taPrompt{display:block;font-size:clamp(15px,4.2vw,20px);line-height:1.28}
+#gambit2 #gTactics #taName{font-size:10px;letter-spacing:.045em;margin-bottom:3px}
+#gambit2 #gTactics #taContext{font-size:11px;margin:2px 0}
+#gambit2 #gTactics #taContext:empty,#gambit2 #gTactics #taHistory:empty,#gambit2 #gTactics .ta-quiet{display:none}
+#gambit2 #gTactics .desktop-label{margin:0 0 5px;font-size:11px}
+#gambit2 #gTactics #uiTacticFilters{margin:0 0 6px;padding-block:0}
+#gambit2 #gTactics #uiTacticFilters>summary{min-height:32px;padding:5px 0;font-size:13px}
+#gambit2 #gTactics #uiTacticFilters .ta-summary{margin:8px 0}
+#gambit2 #gTactics #uiTacticFilters p.mut{font-size:11px;margin:4px 0}
+#gambit2 #gTactics .ta-panel .buttons{gap:5px;margin:4px 0}
+#gambit2 #gTactics .ta-panel .buttons button{min-height:44px;padding:7px 4px;font-size:12px}
+#gambit2 #gTactics .ta-panel .buttons svg{width:15px;height:15px;flex-shrink:0}
+#gambit2 #gTactics #taNext{min-height:44px;margin:5px 0;padding:8px;font-size:14px}
+#gambit2 #gTactics #taState{font-size:13px;line-height:1.35;margin:3px 0;min-height:0}
+#gambit2 #gTactics #taState.ta-quiet{display:none}
+#gambit2 #gTactics #taExplanation{margin:6px 0;padding:8px 0;font-size:13px;line-height:1.4}
+#gambit2 #gTactics #taExplanation.hidden{display:none}
+#gambit2 #gTactics .ta-more summary{font-size:12px;color:var(--mut);cursor:pointer}
+#gambit2 #gTactics .ta-more:has(p:empty){display:none}
