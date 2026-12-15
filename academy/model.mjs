@@ -68,5 +68,5 @@ export const endings=[
  ['Ладьи и пешки','6k1/5p2/8/3P4/4K3/8/R7/7r w - - 0 1','auto']
 ];
 export function uci(g,u){return g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})}
-export function scoreCategory(c){return c==='win'||c==='cursed-win'?1:c==='loss'||c==='blessed-loss'?-1:0}
+export function scoreCategory(c){return c==='win'?1:c==='loss'?-1:0}
 export function validEnding(fen){const g=new Chess(fen),k=g.board().flat().find(p=>p?.type==='k'&&p.color!==g.turn());return !!k&&!g.isAttacked(k.square,g.turn())&&!g.isGameOver()}

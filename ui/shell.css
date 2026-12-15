@@ -307,3 +307,5 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #gambit2 #plWarning .buttons button{flex:1 1 125px}
 
 #gambit2 .sq.coach-danger-square{box-shadow:inset 0 0 0 3px #d46b6b!important}
+
+#gambit2 .academy-link{text-decoration:none}#gambit2 .academy-link .ui-tile-icon{font-size:25px}
