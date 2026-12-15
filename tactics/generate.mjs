@@ -1,14 +1,28 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {legalFen,moveUci} from '../engine/position.mjs';
-import {TASKS,DEFENSE_CATEGORIES} from './data.mjs?v=950';
-import {generateDefense} from './defense-generate.mjs?v=950';
-import {solve,hasInitialThreat,checkMove} from './rules.mjs?v=950';
+import {TASKS,DEFENSE_CATEGORIES} from './data.mjs?v=960';
+import {generateDefense} from './defense-generate.mjs?v=960';
+import {solve,hasInitialThreat,checkMove} from './rules.mjs?v=960';
 import {hardProfile} from './difficulty-profile.mjs?v=920';
+import {diversify} from './position-variety.mjs?v=960';
 const FILES='abcdefgh',SQUARES=[...FILES].flatMap(f=>Array.from({length:8},(_,i)=>f+(i+1)));
 const pick=(a,r)=>a[Math.min(a.length-1,Math.floor(r()*a.length))];
-function transform(seed,flipFile,flipColor){
- const g=new Chess(seed.fen),map=s=>FILES[flipFile?7-FILES.indexOf(s[0]):FILES.indexOf(s[0])]+(flipColor?9-Number(s[1]):Number(s[1]));
- const pieces=g.board().flat().filter(Boolean).map(p=>({...p,square:map(p.square),color:flipColor?(p.color==='w'?'b':'w'):p.color}));
+function transform(seed,flipFile,flipColor,random){
+ const g=new Chess(seed.fen),all=g.board().flat().filter(Boolean),rights=g.fen().split(' ')[2];
+ const mentioned=new Set([...Object.values(seed.goal).filter(v=>typeof v==='string'),...(seed.example.match(/[a-h][1-8]/g)||[]),...((seed.prompt+' '+seed.hint+' '+seed.explanation).match(/\b[a-h][1-8]\b/g)||[])]);
+ const moveKing=p=>p.type!=='k'||mentioned.has(p.square)||seed.category==='advantage';
+ const canShift=rights==='-'&&!['mate','backRank','preventMate','pawn'].includes(seed.category);
+ let dx=0,dy=0;
+ if(canShift){
+  const core=all.filter(moveKing),points=[...core.map(p=>p.square),...mentioned].filter(s=>/^[a-h][1-8]$/.test(s));
+  const offsets=[];for(let x=-3;x<=3;x++)for(let y=-3;y<=3;y++)if(points.every(s=>FILES.indexOf(s[0])+x>=0&&FILES.indexOf(s[0])+x<8&&+s[1]+y>=1&&+s[1]+y<=8)&&core.every(p=>p.type!=='p'||(+p.square[1]+y>1&&+p.square[1]+y<8)))offsets.push([x,y]);
+  if(offsets.length)[dx,dy]=pick(offsets,random);
+ }
+ const reflect=s=>FILES[flipFile?7-FILES.indexOf(s[0]):FILES.indexOf(s[0])]+(flipColor?9-Number(s[1]):Number(s[1]));
+ const map=s=>reflect(FILES[FILES.indexOf(s[0])+dx]+(Number(s[1])+dy));
+ const pieces=all.map(p=>({...p,square:canShift&&!moveKing(p)?reflect(p.square):map(p.square),color:flipColor?(p.color==='w'?'b':'w'):p.color}));
+ for(const p of pieces.filter(p=>p.type==='k'))if(pieces.some(x=>x!==p&&x.square===p.square)){if(!canShift)return null;const free=SQUARES.filter(s=>!pieces.some(x=>x.square===s));p.square=pick(free,random)}
+ if(new Set(pieces.map(p=>p.square)).size!==pieces.length)return null;
  const goal=Object.fromEntries(Object.entries(seed.goal).map(([k,v])=>[k,typeof v==='string'&&/^[a-h][1-8]$/.test(v)?map(v):v]));
  const transText=t=>{let s=t.replace(/[a-h][1-8]/g,map);if(flipColor)s=s.replace(/белых|чёрных|белые|чёрные|Белая|Чёрная|Белый|Чёрный|восьмой|первой/g,w=>({белых:'чёрных',чёрных:'белых',белые:'чёрные',чёрные:'белые',Белая:'Чёрная',Чёрная:'Белая',Белый:'Чёрный',Чёрный:'Белый',восьмой:'первой',первой:'восьмой'})[w]);return s};
  const example=seed.example.replace(/[a-h][1-8]/g,map);
@@ -23,7 +37,7 @@ function fenOf(pieces,turn,rights){
 }
 function candidate(seed,random,mutate,hard=false){
  const rights=new Chess(seed.fen).fen().split(' ')[2];
- const x=transform(seed,rights==='-'&&random()<.5,random()<.5);
+ const x=transform(seed,rights==='-'&&random()<.5,random()<.5,random);if(!x)return null;
  const used=new Set(x.pieces.map(p=>p.square)),protectedSquares=new Set([...Object.values(x.task.goal).filter(v=>typeof v==='string'),...(x.task.example.match(/[a-h][1-8]/g)||[]),...((x.task.prompt+' '+x.task.hint+' '+x.task.explanation).match(/\b[a-h][1-8]\b/g)||[])]);
  // Randomly move a non-essential king or add a new minor piece in sparse positions.
  // Full-board opening patterns keep castling/pawn geometry and mutate a non-essential knight.
@@ -52,7 +66,7 @@ function candidate(seed,random,mutate,hard=false){
  }
  return {...x.task,fen:fenOf(x.pieces,x.turn,x.castling),seedId:seed.id,generated:true};
 }
-export function generate({category='all',level='all',recent=[],random=Math.random,attempts=50}={}){
+export function generateBase({category='all',level='all',recent=[],random=Math.random,attempts=50}={}){
  if(DEFENSE_CATEGORIES.some(c=>c[0]===category))return generateDefense({category,level,recent,random,attempts});
  const hard=+level===3;
  const seeds=TASKS.filter(t=>(category==='all'||category===t.category)&&(level==='all'||+level===t.level||(hard&&t.category!=='mate'&&t.level===2)));
@@ -83,3 +97,5 @@ export function generate({category='all',level='all',recent=[],random=Math.rando
  }
  throw Error('Не удалось подобрать новую проверенную позицию. Повтори или измени сложность.');
 }
+
+export function generate(options={}){return diversify(generateBase(options),options)}
