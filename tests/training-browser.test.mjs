@@ -4,7 +4,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const b=await type.launch({headless:true});try{
   const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
   p.on('pageerror',e=>errors.push(e.stack||e.message));
-  await p.goto('http://127.0.0.1:8765/release-980.html');
+  await p.goto('http://127.0.0.1:8765/release-981.html');
   const tab=async t=>p.locator('#gTabs button[data-tab="'+t+'"]').evaluate(el=>el.click());
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('gambit-training-v83')));
   const ready=async()=>{await p.locator('#taBoard[data-state=ready]').waitFor({timeout:35000});await p.waitForFunction(()=>!!JSON.parse(localStorage.getItem('gambit-training-v83'))?.active?.current?.task)};
