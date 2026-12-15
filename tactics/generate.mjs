@@ -1,7 +1,8 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {legalFen,moveUci} from '../engine/position.mjs';
-import {TASKS} from './data.mjs';
-import {solve,hasInitialThreat,checkMove} from './rules.mjs?v=910';
+import {TASKS,DEFENSE_CATEGORIES} from './data.mjs?v=950';
+import {generateDefense} from './defense-generate.mjs?v=950';
+import {solve,hasInitialThreat,checkMove} from './rules.mjs?v=950';
 import {hardProfile} from './difficulty-profile.mjs?v=920';
 const FILES='abcdefgh',SQUARES=[...FILES].flatMap(f=>Array.from({length:8},(_,i)=>f+(i+1)));
 const pick=(a,r)=>a[Math.min(a.length-1,Math.floor(r()*a.length))];
@@ -52,6 +53,7 @@ function candidate(seed,random,mutate,hard=false){
  return {...x.task,fen:fenOf(x.pieces,x.turn,x.castling),seedId:seed.id,generated:true};
 }
 export function generate({category='all',level='all',recent=[],random=Math.random,attempts=50}={}){
+ if(DEFENSE_CATEGORIES.some(c=>c[0]===category))return generateDefense({category,level,recent,random,attempts});
  const hard=+level===3;
  const seeds=TASKS.filter(t=>(category==='all'||category===t.category)&&(level==='all'||+level===t.level||(hard&&t.category!=='mate'&&t.level===2)));
  if(!seeds.length)throw Error('Для этой категории нет выбранного уровня. Измени сложность.');

@@ -57,9 +57,54 @@ function mateProof(g,attacker,plies,memo){
   }
   memo.set(key,best);return best;
 }
+export const DEFENSE_MOVES=new Set(['retreat','guard','counterCapture','escapeFork','keepGuard','avoidTrade','safeExchange','blindDefense']);
+// Worst legal immediate capture, followed by optimal local recaptures. No deep positional evaluation.
+export function worstCapture(g){
+  const moves=g.moves({verbose:true}),mate=moves.find(m=>m.san.endsWith('#'));
+  if(mate)return {gain:Infinity,line:[moveUci(mate)],mate:true};
+  let best={gain:0,line:[]};
+  for(const s of new Set(moves.filter(m=>m.captured).map(m=>m.to))){
+    const ex=exchange(g,s);if(ex.gain>best.gain)best={...ex,square:s};
+  }
+  return best;
+}
+export function defenseThreats(g){
+  const op=turnAs(g,enemy(g.turn())),out=[];
+  for(const s of new Set(op.moves({verbose:true}).filter(m=>m.captured).map(m=>m.to))){
+    const p=g.get(s);if(!p||p.color!==g.turn()||value(p.type)<3)continue;
+    const ex=exchange(op,s);if(ex.gain>0)out.push({square:s,...ex});
+  }
+  return out;
+}
+function defenseMove(task,g,m){
+  const cat=task.category,goal=task.goal,uci=moveUci(m),gain=delta(m);
+  if(cat==='retreat'&&m.from!==goal.piece)return fail('Передвинь именно атакованную фигуру: '+goal.piece+'.');
+  if(cat==='guard'&&(m.from===goal.piece||m.to===goal.attacker&&m.captured))return fail('Здесь тренируем прикрытие: не уводи цель и не бери указанного нападающего.');
+  if(cat==='counterCapture'&&(m.to!==goal.attacker||!m.captured))return fail('Нужно взять нападающую фигуру на '+goal.attacker+'.');
+  if(cat==='keepGuard'&&m.from!==goal.defender)return fail('Сделай ход именно защитником с '+goal.defender+'.');
+  if(cat==='safeExchange'&&(!m.captured||m.to!==goal.target))return fail('Сравни взятия на '+goal.target+' и выбери безопасное.');
+  make(g,m);
+  try{
+    if(g.isCheckmate())return pass('Ход завершает партию матом.',[uci]);
+    if(g.isStalemate())return fail('Ход приводит к пату, а не к сохранению игровой позиции.');
+    const reply=worstCapture(g),target=m.from===goal.piece?m.to:goal.piece;
+    const local=target&&g.get(target)?exchange(g,target):{gain:0,line:[]};
+    if(reply.mate)return {...fail('После твоего хода соперник может поставить мат в один ход.'),line:[uci,...reply.line]};
+    if(['retreat','guard','counterCapture','keepGuard'].includes(cat)&&local.gain>0)
+      return {...fail('Твоя фигура на '+target+' всё ещё под выгодным взятием: потеря '+local.gain+' по материалу.'),line:[uci,...local.line]};
+    const trade=cat==='avoidTrade'||cat==='safeExchange';
+    if(reply.gain>(trade?gain:0)){
+      const attack=reply.line[0];
+      return {...fail('Проверь всю доску: '+attack.slice(0,2)+'–'+attack.slice(2,4)+' даёт сопернику локальный выигрыш '+reply.gain+'.'+(gain?' С учётом твоего взятия: '+(gain-reply.gain)+'.':'')),line:[uci,...reply.line]};
+    }
+    const reason=trade?'Материал после худшего немедленного ответного размена: '+(gain-reply.gain>=0?'+':'')+(gain-reply.gain)+'.': 'Ни одно немедленное взятие соперника не даёт ему положительного локального материального итога.';
+    return pass(reason,[uci,...reply.line]);
+  }finally{g.undo()}
+}
 export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
   const c=g.turn(),other=enemy(c),goal=task.goal,uci=moveUci(m);
   const piece=g.get(m.from),category=task.category;
+  if(DEFENSE_MOVES.has(category))return defenseMove(task,g,m);
   const before=category==='advantage'?material(g,c):0;
   if(category==='safeCapture'||category==='exchange'){
     if(m.to!==goal.target||!m.captured)return fail('Нужно взять указанную фигуру, а не сделать другой ход.');
@@ -141,11 +186,11 @@ export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
 }
 export function solve(task,fen=task.fen,remaining=task.goal.moves||1){
   const g=legalFen(Chess,fen),c=g.turn(),answers={},memo=new Map();
-  if(task.category==='threat'){
+  if(task.category==='threat'||task.category==='defenseScan'){
     const opponent=turnAs(g,enemy(c));
     for(const row of g.board())for(const p of row)if(p&&p.color===c){
       const ex=profitable(opponent,p.square);
-      answers[p.square]=value(p.type)>=3&&ex.gain>0?pass('На эту фигуру есть выгодное взятие: +'+ex.gain+'.',ex.line):fail('Эту фигуру соперник не может выгодно взять следующим ходом, либо она стоит меньше трёх пешек.');
+      answers[p.square]=value(p.type)>=3&&ex.gain>0?pass('Фигура на '+p.square+' может быть выгодно взята ходом '+ex.line[0].slice(0,2)+'–'+ex.line[0].slice(2,4)+': потеря '+ex.gain+' по материалу.',ex.line):fail('Эту фигуру соперник не может выгодно взять следующим ходом, либо она стоит меньше трёх пешек.');
     }
   }else for(const move of g.moves({verbose:true}))answers[moveUci(move)]=checkMove(task,g,move,remaining,memo);
   const valid=Object.entries(answers).filter(([,r])=>r.ok).map(([key,r])=>({key,...r}));
