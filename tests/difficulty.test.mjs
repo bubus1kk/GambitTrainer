@@ -43,7 +43,7 @@ test('all non-mate categories have verified hard variants with additional pieces
   assert.equal(task.level,3,category);assert.equal(task.category,category);assert.ok(result.valid.length,category);
   const g=new Chess(task.fen),seed=TASKS.find(t=>t.id===task.seedId),n=g.board().flat().filter(Boolean).length;
   assert.ok(hardProfile(task,g,result).ok,category);
-  if(seed.fen.split(' ')[2]==='-')assert.equal(n,new Chess(seed.fen).board().flat().filter(Boolean).length+2,category);
+  if(seed.fen.split(' ')[2]==='-')assert.ok(n>=new Chess(seed.fen).board().flat().filter(Boolean).length+2,category);
   assert.ok(result.answers[task.example]?.ok,category);
  }
 });

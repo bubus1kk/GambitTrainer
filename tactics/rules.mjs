@@ -42,6 +42,7 @@ function pin(g,target,anchor,attacking){
 }
 function mates(g){const found=[];for(const m of g.moves({verbose:true})){make(g,m);const yes=g.isCheckmate();g.undo();if(yes)found.push(moveUci(m))}return found}
 function mateProof(g,attacker,plies,memo){
+  if(memo.maxNodes!==undefined){memo.nodes=(memo.nodes||0)+1;if(memo.nodes>memo.maxNodes)throw Error('Лимит проверки матовой позиции');}
   const key=g.fen()+'|'+plies;
   if(memo.has(key))return memo.get(key);
   if(g.isCheckmate())return g.turn()!==attacker?[]:null;
@@ -49,7 +50,7 @@ function mateProof(g,attacker,plies,memo){
   const attack=g.turn()===attacker;
   let best=null;
   for(const m of g.moves()){
-    const move=make(g,m),line=mateProof(g,attacker,plies-1,memo);g.undo();
+    const move=make(g,m);let line;try{line=mateProof(g,attacker,plies-1,memo)}finally{g.undo()}
     if(line===null){if(!attack){memo.set(key,null);return null}continue}
     const full=[moveUci(move),...line];
     if(best===null||(attack?full.length<best.length:full.length>best.length))best=full;
@@ -184,8 +185,8 @@ export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
   }finally{g.undo()}
   return result;
 }
-export function solve(task,fen=task.fen,remaining=task.goal.moves||1){
-  const g=legalFen(Chess,fen),c=g.turn(),answers={},memo=new Map();
+export function solve(task,fen=task.fen,remaining=task.goal.moves||1,memo=new Map()){
+  const g=legalFen(Chess,fen),c=g.turn(),answers={};
   if(task.category==='threat'||task.category==='defenseScan'){
     const opponent=turnAs(g,enemy(c));
     for(const row of g.board())for(const p of row)if(p&&p.color===c){

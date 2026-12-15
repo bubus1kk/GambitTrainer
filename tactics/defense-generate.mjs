@@ -1,7 +1,7 @@
 import {Chess} from '../vendor/chess/chess.mjs';
 import {legalFen,moveUci} from '../engine/position.mjs';
-import {solve,defenseThreats,checkMove,exchange,VALUES,make} from './rules.mjs?v=950';
-import {DEFENSE_CATEGORIES} from './data.mjs?v=950';
+import {solve,defenseThreats,checkMove,exchange,VALUES,make} from './rules.mjs?v=960';
+import {DEFENSE_CATEGORIES} from './data.mjs?v=960';
 const F='abcdefgh',S=[...F].flatMap(f=>Array.from({length:8},(_,i)=>f+(i+1)));
 const pick=(a,r)=>a[Math.floor(r()*a.length)],other=c=>c==='w'?'b':'w';
 const templates={
