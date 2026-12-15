@@ -1,0 +1,31 @@
+name: Build open Lichess puzzle bank
+on:
+  push:
+    branches: ['feature/v9.8-real-puzzles']
+    paths: ['tools/import-lichess-puzzles.py', 'tools/validate-lichess-puzzles.mjs', '.github/workflows/import-lichess-puzzles.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch official CC0 puzzle export and build stratified bank
+        run: |
+          curl --fail --location --retry 3 https://database.lichess.org/lichess_db_puzzle.csv.zst -o /tmp/lichess-puzzles.csv.zst
+          zstd -dc /tmp/lichess-puzzles.csv.zst | python3 tools/import-lichess-puzzles.py tactics/real-bank.raw.json
+          node tools/validate-lichess-puzzles.mjs
+          rm tactics/real-bank.raw.json
+      - name: Commit verified bank to feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tactics/real-bank.mjs
+          git commit -m "Import validated CC0 Lichess puzzle bank" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
