@@ -1,8 +1,11 @@
 import {CATEGORIES,TASKS,DEFENSE_CATEGORIES} from './data.mjs?v=960';
-const allCategories=[...CATEGORIES,...DEFENSE_CATEGORIES],defenseIds=new Set(DEFENSE_CATEGORIES.map(c=>c[0]));
+import {REAL_CATEGORIES,realIds,realDefense} from './real-categories.mjs?v=980';
+const defenseCategories=[...DEFENSE_CATEGORIES,...realDefense],allCategories=[...CATEGORIES,...DEFENSE_CATEGORIES,...REAL_CATEGORIES],defenseIds=new Set(defenseCategories.map(c=>c[0]));
 const defenseOnly=c=>c==='defenseMix'||defenseIds.has(c);
+const generatedOnly=c=>defenseOnly(c)||c==='realMix'||realIds.has(c);
 const isScan=c=>c==='threat'||c==='defenseScan';
 const compactPrompt=t=>{
+ if(t.realLine)return t.prompt;
  const g=t.goal,c=t.category;
  const p={
   fork:()=> 'Вилка на короля '+g.king+' и '+g.target+'.',
@@ -87,7 +90,7 @@ function stopSession(){stopAuto();generating=false;serial++;stopWorker();art?.cl
 function controls(){
   const ready=!!task&&!!solution&&!moving&&!done&&!preview;
   $('taHint').disabled=!ready;$('taShow').disabled=!ready;$('taReset').disabled=!task;
-  $('taNext').disabled=trainingLock||generating||(!continuous&&!filtered().length);$('taSelect').disabled=trainingLock||!filtered().length;$('taContinuous').disabled=trainingLock||defenseOnly($('taCategory').value);$('taDensity').disabled=trainingLock||!continuous;
+  $('taNext').disabled=trainingLock||generating||(!continuous&&!filtered().length);$('taSelect').disabled=trainingLock||!filtered().length;$('taContinuous').disabled=trainingLock||generatedOnly($('taCategory').value);$('taDensity').disabled=trainingLock||!continuous;
   for(const id of ['taCategory','taLevel'])$(id).disabled=trainingLock;$('taReview').disabled=trainingLock||continuous;
   $('taBoard').dataset.state=generating?'generating':!task?'empty':preview?'preview':moving?'moving':done?'solved':solution?'ready':'loading';
 }
@@ -97,9 +100,9 @@ function resetVariants(){
 }
 function start(t,prepared=null){
   if(!t?.generated)abandonAttempt();
-  stopSession();showExplanation('');$('taMoreExplain').textContent='';restartOnResume=false;task=t;game=t?new Chess(t.fen):null;player=game?.turn()||'w';selected='';last=[];remaining=t?.goal.moves||1;solution=null;initialSolutions=null;assisted=!!(t?.generated&&attempt?.assisted);mistake=!!(t?.generated&&attempt?.mistake);done=false;mark=null;resetVariants();
+  stopSession();showExplanation('');$('taMoreExplain').textContent='';$('taSource').classList.add('hidden');$('taSource').removeAttribute('href');restartOnResume=false;task=t;game=t?new Chess(t.fen):null;player=game?.turn()||'w';selected='';last=[];remaining=t?.goal.moves||1;solution=null;initialSolutions=null;assisted=!!(t?.generated&&attempt?.assisted);mistake=!!(t?.generated&&attempt?.mistake);done=false;mark=null;resetVariants();
   if(!t){$('taName').textContent='Нет задач';$('taPrompt').textContent='По этому фильтру задач не осталось.';$('taContext').textContent='';showExplanation('Измени фильтры.');$('taTurn').textContent='';$('taCounter').textContent='';$('taHistory').textContent='';board.replaceChildren();message('');summary();controls();return}
-  $('taSelect').value=t.id;$('taName').textContent=categoryName(t.category)+' · '+levels[t.level];$('taPrompt').textContent=t.generated?compactPrompt(t):t.prompt;
+  $('taSelect').value=t.id;$('taName').textContent=categoryName(t.category)+' · '+levels[t.level]+(t.realLine?' · '+t.rating:'');$('taPrompt').textContent=t.generated?compactPrompt(t):t.prompt;
   $('taContext').textContent=isScan(t.category)?'Нажми на фигуру, не делая ход.':'';
   showExplanation('');message('Проверяю легальные варианты…');draw();summary();if(prepared){solution=prepared;initialSolutions={fen:t.fen,valid:prepared.valid,threat:isScan(t.category)};message(isScan(t.category)?'Найди свою фигуру под угрозой.':'Твой ход.');controls()}else compute();
 }
@@ -107,12 +110,12 @@ function nextGenerated(){
   if(!active||!Chess||trainingLock)return;
   abandonAttempt();stopSession();continuous=true;modeUI();generating=true;task=null;game=null;solution=null;done=false;resetVariants();
   board.replaceChildren();$('taPrompt').textContent='Подбираю новую позицию…';$('taName').textContent='Непрерывная практика';$('taCounter').textContent='';showExplanation('');message('Генерация…');controls();
-  $('taContext').textContent='';$('taTurn').textContent='';$('taHistory').textContent='';$('taMoreExplain').textContent='';
-  const category=($('taCategory').value==='defenseMix'?choosePracticeCategory(DEFENSE_CATEGORIES,'all'):choosePracticeCategory(allCategories,$('taCategory').value)),mode=$('taLevel').value,level=requestedLevel(generated,category,mode);
+  $('taContext').textContent='';$('taTurn').textContent='';$('taHistory').textContent='';$('taMoreExplain').textContent='';$('taSource').classList.add('hidden');
+  const category=($('taCategory').value==='defenseMix'?choosePracticeCategory(defenseCategories,'all'):$('taCategory').value==='realMix'?choosePracticeCategory(REAL_CATEGORIES,'all'):choosePracticeCategory(allCategories,$('taCategory').value)),mode=$('taLevel').value,level=requestedLevel(generated,category,mode);
   $('taDifficultyStatus').textContent=categoryName(category)+' · '+levels[level];
   const id=serial,failed=msg=>{if(id!==serial)return;stopWorker();generating=false;message(msg,'bad');showExplanation('Нажми «Следующая задача» для повторной попытки.');controls()};
   try{
-    const w=new Worker(new URL('./worker.mjs?v=970',import.meta.url),{type:'module'});worker=w;
+    const w=new Worker(new URL('./worker.mjs?v=980',import.meta.url),{type:'module'});worker=w;
     w.onerror=e=>{e.preventDefault?.();failed('Не удалось запустить генератор.')};
     w.onmessage=e=>{
       if(id!==serial||worker!==w||e.data.id!==id)return;
@@ -132,7 +135,7 @@ function compute(){
   const id=serial,fen=game.fen();
   const failed=msg=>{if(id!==serial)return;stopWorker();message(msg,'bad');showExplanation('Нажми «Заново» для повторной проверки.');controls()};
   try{
-    const w=new Worker(new URL('./worker.mjs?v=970',import.meta.url),{type:'module'});worker=w;
+    const w=new Worker(new URL('./worker.mjs?v=980',import.meta.url),{type:'module'});worker=w;
     w.onerror=e=>{e.preventDefault?.();failed('Не удалось запустить проверку задачи.')};
     w.onmessageerror=()=>failed('Ошибка сообщения от проверяющего модуля.');
     w.onmessage=e=>{
@@ -181,7 +184,7 @@ function draw(){
   }
   if(displayMark&&!moving)drawArrow(displayMark);
   $('taTurn').textContent=(preview?'Вариант · ':'')+(player==='w'?'Белые':'Чёрные');
-  const list=filtered();$('taCounter').textContent=task.category==='mate'&&!done?'Осталось ходов: '+remaining:task.generated?task.fen.split(' ')[0].replace(/[^prnbqk]/gi,'').length+' фигур':'Повторение';
+  const list=filtered();$('taCounter').textContent=(task.category==='mate'||task.realLine)&&!done?'Ходов: '+remaining:task.generated?task.fen.split(' ')[0].replace(/[^prnbqk]/gi,'').length+' фигур':'Повторение';
   $('taHistory').textContent=shown.history().length?(preview?'Вариант: ':'Ходы: ')+shown.history().join(' '):'';
   controls();
 }
@@ -239,10 +242,11 @@ async function previewStep(dir){
 function finish(result){
   done=true;store('solved',!assisted&&!mistake);message(assisted||mistake?'Решено. Повтори без подсказок и ошибок.':'Решено без ошибок и подсказок!','good');
   showExplanation(result.reason);$('taMoreExplain').textContent=task.explanation;
+  if(task.realLine&&/^[a-zA-Z0-9]+$/.test(task.puzzleId)){const a=$('taSource');a.href='https://lichess.org/training/'+task.puzzleId;a.classList.remove('hidden')}
   showVariants(initialSolutions);
   if(isScan(task.category))mark=result.line[0]||result.key;
   draw();controls();
-  if(task.generated&&continuous&&!trainingLock&&!defenseIds.has(task.category)){$('taHold').classList.remove('hidden');autoTimer=setTimeout(()=>{if(active&&done&&!preview&&continuous)nextGenerated()},2400)}
+  if(task.generated&&continuous&&!trainingLock&&!defenseIds.has(task.category)&&!realIds.has(task.category)){$('taHold').classList.remove('hidden');autoTimer=setTimeout(()=>{if(active&&done&&!preview&&continuous)nextGenerated()},2400)}
 }
 async function animateMove(u,id){
   const before=positionMap(game);game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});last=[u.slice(0,2),u.slice(2,4)];selected='';draw();
@@ -261,11 +265,11 @@ async function submit(key){
   const id=serial;moving=true;controls();
   try{
     if(!await animateMove(key,id))return;
-    if(task.category==='mate'&&!game.isCheckmate()){
+    if((task.realLine?remaining>1:task.category==='mate')&&!game.isCheckmate()){
       if(!result.line[1])throw Error('Не найден защитный ответ.');
       if(!await animateMove(result.line[1],id))return;
       remaining--;if(remaining<1)throw Error('Лимит ходов исчерпан.');
-      message('Соперник ответил. Продолжи матовую комбинацию.','good');
+      message(task.realLine?'Продолжи комбинацию.':'Соперник ответил. Продолжи матовую комбинацию.','good');
       showExplanation('');
       resetVariants();solution=null;compute();
     }else finish(result);
@@ -285,7 +289,7 @@ function openWarmRequested(){
  board.replaceChildren();$('taPrompt').textContent='Подбираю новую позицию…';$('taName').textContent='Разминка';$('taCounter').textContent='';$('taTurn').textContent='';$('taContext').textContent='';$('taHistory').textContent='';showExplanation('');message('Генерация…');controls();
  const id=serial,failed=msg=>{if(id!==serial)return;stopWorker();generating=false;message(msg,'bad');controls();root.dispatchEvent(new CustomEvent('gambit:warm-failed',{detail:{id:req.id}}))};
  try{
-  const w=new Worker(new URL('./worker.mjs?v=970',import.meta.url),{type:'module'});worker=w;
+  const w=new Worker(new URL('./worker.mjs?v=980',import.meta.url),{type:'module'});worker=w;
   w.onerror=e=>{e.preventDefault?.();failed('Не удалось запустить генератор.')};
   w.onmessage=e=>{
    if(id!==serial||worker!==w||e.data.id!==id)return;
@@ -311,8 +315,8 @@ async function activate(detail){
   if(!loading){message('Загружаю шахматные правила…');loading=import('../vendor/chess/chess.mjs').then(m=>{Chess=m.Chess}).finally(()=>{loading=null})}
   try{await loading;if(active&&!openWarmRequested()&&!openRequested()&&!chooseCategory()&&!task&&!generating){if(continuous)nextGenerated();else rebuild('defense-1')}}catch{if(active)message('Не удалось загрузить шахматные правила.','bad')}
 }
-for(const [id,title] of [['defenseMix','Защита и внимание · все новые упражнения'],...allCategories]){const o=document.createElement('option');o.value=id;o.textContent=title;$('taCategory').append(o)}
-$('taCategory').onchange=()=>{if(defenseOnly($('taCategory').value)){continuous=true;modeUI()}if(continuous)$('taLevel').value=modeFor(generated,$('taCategory').value);if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
+for(const [id,title] of [['defenseMix','Защита и внимание · все упражнения'],['realMix','Задачи из реальных партий · все темы'],...allCategories]){const o=document.createElement('option');o.value=id;o.textContent=title;$('taCategory').append(o)}
+$('taCategory').onchange=()=>{if(generatedOnly($('taCategory').value)){continuous=true;modeUI()}if(continuous)$('taLevel').value=modeFor(generated,$('taCategory').value);if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
 $('taDensity').onchange=()=>{try{storage?.setItem('gambit-density-v96',$('taDensity').value)}catch{}if(Chess&&continuous)nextGenerated()};
 $('taLevel').onchange=()=>{if(continuous){generated=setMode(generated,$('taCategory').value,$('taLevel').value);saveGenerated()}if(Chess){if(continuous)nextGenerated();else rebuild(task?.id)}};
 $('taReview').onchange=()=>{if(Chess&&!continuous)rebuild(task?.id)};

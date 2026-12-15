@@ -9,14 +9,14 @@ import {legalFen} from '../engine/position.mjs';
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
 test('warmup covers every category before repeats for multiple cycles, densities change',()=>{
  const random=rng(616),session=startSession(15,1000);let s=session;
- assert.equal(ALL.length,24);assert.equal(new Set(ALL).size,24);assert.ok(ALL.every(family));
- for(let i=0;i<72;i++){
+ assert.equal(ALL.length,40);assert.equal(new Set(ALL).size,40);assert.ok(ALL.every(family));
+ for(let i=0;i<120;i++){
   const c=nextWarm(s,[],{},random);
   if(i)assert.notEqual(c.density,s.items.at(-1).density);
-  const cycle=s.items.slice(Math.floor(i/24)*24);assert.ok(!cycle.some(x=>x.category===c.category));
+  const cycle=s.items.slice(Math.floor(i/40)*40);assert.ok(!cycle.some(x=>x.category===c.category));
   s=finishItem({...s,current:c},'clean',1001+i);
  }
- assert.equal(s.items.length,72);for(let i=0;i<72;i+=24)assert.equal(new Set(s.items.slice(i,i+24).map(x=>x.category)).size,24);
+ assert.equal(s.items.length,120);for(let i=0;i<120;i+=40)assert.equal(new Set(s.items.slice(i,i+40).map(x=>x.category)).size,40);
 });
 test('warmup adapts to weaknesses and preserves a generated card through reload without adding a fixed card',()=>{
  const now=1000,events=Array.from({length:5},(_,i)=>({category:'retreat',outcome:'assisted',at:now+i}));
@@ -52,7 +52,7 @@ test('fresh warmup generates validated positions, exact and reflected repeats ex
  }
 });
 test('all remaining warmup categories can produce a fresh validated task',()=>{
- const random=rng(712);for(const category of ALL.filter(c=>!['defenseScan','retreat','avoidTrade','fork','hanging','safeExchange','blindDefense'].includes(c))){
+ const random=rng(712);for(const category of ALL.filter(c=>!c.startsWith('real')&&!['defenseScan','retreat','avoidTrade','fork','hanging','safeExchange','blindDefense'].includes(c))){
   const {task,result}=generateWarm({category,level:1,density:'sparse',random,gameBudget:0});
   assert.equal(task.category,category);assert.ok(result.answers[task.example]?.ok,category);
   assert.ok(Object.values(result.answers).some(x=>!x.ok),category);

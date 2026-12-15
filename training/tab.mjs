@@ -1,12 +1,13 @@
+import {REAL_CATEGORIES} from '../tactics/real-categories.mjs?v=980';
 import {TASKS,CATEGORIES,DEFENSE_CATEGORIES} from '../tactics/data.mjs';
-import {nextWarm,warmRecent,warmWeights} from './warmup.mjs?v=970';
+import {nextWarm,warmRecent,warmWeights} from './warmup.mjs?v=980';
 import {readProgress} from '../tactics/progress.mjs';
 import {readGenerated,totals} from '../tactics/generated-progress.mjs?v=960';
 import {difficulty} from '../tactics/difficulty.mjs?v=920';
 import {read as readPersonal} from '../review/collection.mjs';
 import {KEY,read,cardFor,applyEvent,stats,weights,recommend,pickWarm,startSession,activeElapsed,pauseSession,finishItem,finishSession,daily,recordWarmEvent} from './model.mjs?v=970';
 const root=document.getElementById('gambit2'),$=id=>document.getElementById(id);
-const allCategories=[...CATEGORIES,...DEFENSE_CATEGORIES],titles=Object.fromEntries(allCategories.map(([id,title])=>[id,title]));
+const allCategories=[...CATEGORIES,...DEFENSE_CATEGORIES,...REAL_CATEGORIES],titles=Object.fromEntries(allCategories.map(([id,title])=>[id,title]));
 const groupNames={awareness:'Внимание к угрозам',protection:'Защита фигур',trades:'Взятия и размены',king:'Безопасность короля',tactics:'Тактические комбинации'};
 const levelNames={1:'лёгкие',2:'средние',3:'трудные'};
 let storage=null;try{storage=localStorage}catch{}
