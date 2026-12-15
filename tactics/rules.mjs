@@ -185,8 +185,24 @@ export function checkMove(task,g,m,remaining=task.goal.moves||1,memo=new Map()){
   }finally{g.undo()}
   return result;
 }
+function solveReal(task,g,remaining){
+ const line=task.realLine,offset=line.length-(2*remaining-1),expected=new Chess(task.fen);
+ if(!Number.isInteger(offset)||offset<0||offset>=line.length||offset%2)throw Error('Некорректный этап решения.');
+ for(const u of line.slice(0,offset))make(expected,u);
+ if(expected.fen()!==g.fen())throw Error('Позиция не соответствует этапу решения.');
+ const tail=line.slice(offset),answers={};
+ for(const m of g.moves({verbose:true})){
+  const key=moveUci(m);
+  if(key===tail[0])answers[key]=pass(remaining===1?'Последовательность решения выполнена.':'Верно. Продолжи после ответа соперника.',tail);
+  else if(remaining===1&&task.realTags?.includes('mate')&&m.san.endsWith('#'))answers[key]=pass('Мат поставлен.',[key]);
+  else answers[key]=fail('Ход не входит в эталонное решение задачи. Проверь другое продолжение.');
+ }
+ const valid=Object.entries(answers).filter(([,r])=>r.ok).map(([key,r])=>({key,...r}));
+ return {answers,valid};
+}
 export function solve(task,fen=task.fen,remaining=task.goal.moves||1,memo=new Map()){
   const g=legalFen(Chess,fen),c=g.turn(),answers={};
+  if(task.realLine)return solveReal(task,g,remaining);
   if(task.category==='threat'||task.category==='defenseScan'){
     const opponent=turnAs(g,enemy(c));
     for(const row of g.board())for(const p of row)if(p&&p.color===c){

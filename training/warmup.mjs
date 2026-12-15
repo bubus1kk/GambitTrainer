@@ -1,12 +1,13 @@
 import {CATEGORIES,DEFENSE_CATEGORIES} from '../tactics/data.mjs';
+import {REAL_CATEGORIES} from '../tactics/real-categories.mjs?v=980';
 import {difficulty} from '../tactics/difficulty.mjs?v=920';
-export const ALL=[...CATEGORIES,...DEFENSE_CATEGORIES].map(c=>c[0]);
+export const ALL=[...CATEGORIES,...DEFENSE_CATEGORIES,...REAL_CATEGORIES].map(c=>c[0]);
 export const WARM_GROUPS={
- awareness:['threat','defenseScan','blindDefense'],
- protection:['defense','retreat','guard','counterCapture','escapeFork','keepGuard','unpin'],
- trades:['safeCapture','exchange','avoidTrade','safeExchange','hanging','advantage'],
- king:['preventMate','backRank','mate','pawn'],
- tactics:['fork','pin','discovery','discoveryCheck']
+ awareness:['threat','defenseScan','blindDefense','realQuiet'],
+ protection:['defense','retreat','guard','counterCapture','escapeFork','keepGuard','unpin','realDefense','realSaveDraw'],
+ trades:['safeCapture','exchange','avoidTrade','safeExchange','hanging','advantage','realCaptureDefender','realDeflection','realIntermezzo'],
+ king:['preventMate','backRank','mate','pawn','realMate','realEndgame','realUnderpromotion','realZugzwang'],
+ tactics:['fork','pin','discovery','discoveryCheck','realSkewer','realXRay','realDoubleCheck','realInterference','realAttraction','realClearance']
 };
 const BASE={awareness:19,protection:28,trades:23,king:17,tactics:13};
 export const family=c=>Object.keys(WARM_GROUPS).find(g=>WARM_GROUPS[g].includes(c));
