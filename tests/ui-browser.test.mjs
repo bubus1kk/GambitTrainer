@@ -27,7 +27,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   await p.locator('#uiBack').click();await route('learnHub');await primary('analysisHub');await tile('analysis');await p.locator('#anBoard .sq').first().waitFor();
   await p.locator('#uiBack').click();await route('analysisHub');
   await p.locator('#uiSettings').click();await p.locator('#uiTheme').selectOption('light');await p.locator('#uiBoardTheme').selectOption('slate');await p.locator('#uiMotion').uncheck();await p.locator('#uiFocus').uncheck();await p.locator('#uiResume').check();await p.locator('#uiBudget').selectOption('deep');await p.locator('#uiSettingsDone').click();
-  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()),'#f5f3ee');
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()),'#f0f0ee');
   await tile('analysis');await p.locator('#anBoard .sq').first().waitFor();
   assert.equal(await p.locator('#anBudget').inputValue(),'deep');assert.equal(await p.locator('#anBoard .sq.light').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(222, 224, 228)');
   await p.emulateMedia({reducedMotion:'no-preference'});
