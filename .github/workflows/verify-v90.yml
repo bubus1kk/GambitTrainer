@@ -1,7 +1,7 @@
 name: Verify v9 redesign
 on:
   push:
-    branches: ['feature/v9-redesign', 'fix/v9.0.1-mobile', 'fix/v9.0.2-delivery', 'feature/v9.0.3-motion', 'feature/v9.1-practice', 'feature/v9.2-difficulty', 'feature/v9.3-review', 'feature/v9.4-explanations', 'feature/v9.4.1-review-controls', 'feature/v9.5-defense', 'feature/v9.6-varied-practice', 'feature/v9.7-warmup', 'feature/v9.8-real-puzzles', 'feature/v9.8.1-academy-ui', 'main']
+    branches: ['feature/v9-redesign', 'fix/v9.0.1-mobile', 'fix/v9.0.2-delivery', 'feature/v9.0.3-motion', 'feature/v9.1-practice', 'feature/v9.2-difficulty', 'feature/v9.3-review', 'feature/v9.4-explanations', 'feature/v9.4.1-review-controls', 'feature/v9.5-defense', 'feature/v9.6-varied-practice', 'feature/v9.7-warmup', 'feature/v9.8-real-puzzles', 'feature/v9.8.1-academy-ui', 'feature/minimal-ui', 'main']
   workflow_dispatch:
 permissions:
   contents: read
